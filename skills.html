@@ -13,23 +13,97 @@
 </head>
 <body class="page">
     <nav class="tabs" aria-label="Main">
-        <a href="./index.html"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#7a2018" d="M5 1h2v1h2v1h2v2H1V3h2V2h2z"/><path fill="#8f7142" d="M2 5h8v6H2z"/><path fill="#2c2117" d="M5 7h2v4H5z"/></svg> Tavern</a>
+        <a href="./index.html#tavern"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#7a2018" d="M5 1h2v1h2v1h2v2H1V3h2V2h2z"/><path fill="#8f7142" d="M2 5h8v6H2z"/><path fill="#2c2117" d="M5 7h2v4H5z"/></svg> Tavern</a>
         <a href="./projects.html"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#3f7fe0" d="M5 0h2v3h5v2h-2v2h1v5H9v-2H3v2H1V7h1V5H0V3h5z"/><path fill="#a8cdff" d="M5 3h2v2h2v1H7v2H5V6H3V5h2z"/></svg> Projects</a>
         <a href="./skills.html" aria-current="page"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#c8372d" d="M1 6h3v6H1z"/><path fill="#3fae3f" d="M5 1h3v11H5z"/><path fill="#3f7fe0" d="M9 4h3v8H9z"/></svg> Skills</a>
         <a href="./blog.html"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#7a2a1c" d="M0 2h12v9H0z"/><path fill="#f0e2b6" d="M1 1h4v8H1zM7 1h4v8H7z"/><path fill="#8a7a55" d="M2 3h2v1H2zM2 5h2v1H2zM8 3h2v1H8zM8 5h2v1H8z"/></svg> Blog</a>
     </nav>
 
     <main>
-        <section class="window">
+        <section class="window stats">
         <h1 class="window-title">Skills</h1>
-        <div class="paper">
-            <p>HTML 50%</p>
-            <p>CSS 50%</p>
-            <p>JavaScript 10%</p>
-            <p>Java 50%</p>
-            <p>Python 70%</p>
+
+        <!-- ============================================================
+             EDIT ME: all the skills live here.
+
+             LEVELS GO FROM 0 TO 99. They all start at 0 for now: put
+             your own number inside each <b>. The total level and the
+             progress bar update by themselves.
+
+             To add a skill:
+               1. Make a 32x32 pixel PNG with a see-through background and
+                  save it in Images/skills/ (e.g. Images/skills/rust.png).
+               2. Copy one whole <li> ... </li> and paste it above the
+                  "Total level" line.
+               3. Change the image name, the level and the name.
+
+             data-note is optional: a short note for the details box.
+             ============================================================ -->
+        <ul class="tiles" id="skills">
+            <li><button type="button" class="tile">
+                <img src="./Images/skills/html.png" alt="" width="64" height="64">
+                <span class="level"><b>0</b><i><span class="sr-only">out of </span>99</i></span>
+                <span class="name">HTML</span>
+            </button></li>
+            <li><button type="button" class="tile">
+                <img src="./Images/skills/css.png" alt="" width="64" height="64">
+                <span class="level"><b>0</b><i><span class="sr-only">out of </span>99</i></span>
+                <span class="name">CSS</span>
+            </button></li>
+            <li><button type="button" class="tile">
+                <img src="./Images/skills/javascript.png" alt="" width="64" height="64">
+                <span class="level"><b>0</b><i><span class="sr-only">out of </span>99</i></span>
+                <span class="name">JavaScript</span>
+            </button></li>
+            <li><button type="button" class="tile">
+                <img src="./Images/skills/java.png" alt="" width="64" height="64">
+                <span class="level"><b>0</b><i><span class="sr-only">out of </span>99</i></span>
+                <span class="name">Java</span>
+            </button></li>
+            <li><button type="button" class="tile">
+                <img src="./Images/skills/python.png" alt="" width="64" height="64">
+                <span class="level"><b>0</b><i><span class="sr-only">out of </span>99</i></span>
+                <span class="name">Python</span>
+            </button></li>
+            <li><button type="button" class="tile" data-note="Learning">
+                <img src="./Images/skills/c.png" alt="" width="64" height="64">
+                <span class="level"><b>0</b><i><span class="sr-only">out of </span>99</i></span>
+                <span class="name">C</span>
+            </button></li>
+            <li><button type="button" class="tile" data-note="Just started">
+                <img src="./Images/skills/springboot.png" alt="" width="64" height="64">
+                <span class="level"><b>0</b><i><span class="sr-only">out of </span>99</i></span>
+                <span class="name">Spring Boot</span>
+            </button></li>
+            <li><button type="button" class="tile">
+                <img src="./Images/skills/git.png" alt="" width="64" height="64">
+                <span class="level"><b>0</b><i><span class="sr-only">out of </span>99</i></span>
+                <span class="name">Git</span>
+            </button></li>
+            <li><button type="button" class="tile">
+                <img src="./Images/skills/github.png" alt="" width="64" height="64">
+                <span class="level"><b>0</b><i><span class="sr-only">out of </span>99</i></span>
+                <span class="name">GitHub</span>
+            </button></li>
+            <li><button type="button" class="tile">
+                <img src="./Images/skills/linux.png" alt="" width="64" height="64">
+                <span class="level"><b>0</b><i><span class="sr-only">out of </span>99</i></span>
+                <span class="name">Linux</span>
+            </button></li>
+            <!-- Keep this one last. skills.js adds up the levels above and shows it. -->
+            <li class="tile total" id="total" hidden>Total level: <b></b></li>
+        </ul>
+        <!-- ==================== END OF EDIT ME ==================== -->
+
+        <!-- Details of the picked tile, filled in by skills.js -->
+        <div class="details" id="details" hidden>
+            <p id="details-text">Pick a skill to see its progress.</p>
+            <div class="bar" id="details-bar" hidden><div></div></div>
+            <p id="details-left"></p>
         </div>
         </section>
     </main>
+
+    <script src="./skills.js"></script>
 </body>
 </html>

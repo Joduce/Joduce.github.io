@@ -5,8 +5,8 @@
 // Each line is one chatbox page: [who is talking, what they say]. Keep them short!
 const DIALOGUE = {
     welcome: [
-        ["Innkeeper", "Welcome to the tavern, adventurer! Warm yourself by the fire."],
-        ["Innkeeper", "Jonathan runs quests out of here. Have a look around, or use the tabs up top."],
+        ["Jonathan", "Hey there, welcome to my tavern! Come in and warm yourself by the fire."],
+        ["Jonathan", "Have a look around, ask me something, or use the tabs up top."],
     ],
     who: [
         ["Jonathan", "Hey, my name is Jonathan, and I'm a Computer Science student at UCF."],
@@ -18,9 +18,6 @@ const DIALOGUE = {
         ["Jonathan", "There are millions of problems waiting to be solved, from websites that load too slowly to back ends that can't keep up."],
         ["Jonathan", "I want to be the person who fixes them, and make a real impact, one problem at a time."],
     ],
-    cat: [["Cat", "Mrrrow."]],
-    wizard: [["Wizard", "I cast one spell and it worked first try. Now I'm scared to touch it."]],
-    knight: [["Knight", "They said it was a small bug. It was not a small bug."]],
     fire: [["", "You warm your hands by the fire. You feel a little better."]],
 };
 
@@ -33,10 +30,7 @@ const CHOICES = [
 
 // Yellow text that pops up over people's heads
 const SHOUTS = {
-    Innkeeper: ["Fresh stew!", "Mind the cat."],
-    Wizard: ["It works on my machine!", "Have you tried recasting it?"],
-    Knight: ["Any quests on the board?", "Need healing!"],
-    Cat: ["Meow"],
+    Jonathan: ["Welcome!", "Make yourself at home!", "Nice to see you!"],
 };
 
 // tiny = 64x64 version that hangs on the tavern wall (built in so it works offline)

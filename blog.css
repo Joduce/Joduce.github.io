@@ -1,1 +1,97 @@
 /* Blog page only. Shared styles are in theme.css */
+
+/* ---------- FILTER BUTTONS (stay at the top while scrolling) ---------- */
+.filters {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; flex-wrap: wrap; gap: 6px 24px;
+    margin: 0 0 16px; padding: 8px;
+    color: var(--orange); text-shadow: 1px 1px 0 #000;
+}
+.filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters button {
+    min-height: 44px; padding: 4px 14px 8px;
+    font-size: 24px; white-space: nowrap;
+    background: #3a3227;
+    border: 2px solid var(--stone-dark);
+    box-shadow: inset 2px 2px 0 var(--stone-light), inset -2px -2px 0 #241f17;
+}
+.filters button:hover { color: #fff; }
+.filters button:focus-visible { outline-offset: -4px; outline-color: #fff; }
+
+/* Active filter: red, pushed in, with a yellow bar underneath */
+.filters button[aria-pressed="true"] {
+    color: var(--yellow); background: #6b1c15;
+    box-shadow: inset 2px 2px 0 #2c0b08, inset 0 -5px 0 var(--yellow);
+}
+
+/* ---------- ENTRY COUNT AND SORT BUTTON ---------- */
+.journal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 20px; }
+.journal-bar p { margin: 0; font-size: 24px; }
+.journal button.stone { min-height: 44px; padding: 6px 14px; font-size: 22px; color: var(--orange); text-shadow: 1px 1px 0 #000; }
+.journal button.stone:hover { color: #fff; }
+.journal > :not(.filters) :focus-visible { outline-color: #000; } /* yellow is hard to see on parchment */
+
+/* ---------- TIMELINE ----------
+   --rail is how far the vertical line sits from the left edge.
+   Dates go left of it, entries go right of it. */
+.entries { --rail: 190px; position: relative; padding-bottom: 8px; }
+.entries::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--rail); width: 4px; background: #6d5f42; }
+
+/* "2026" / "Upcoming" signs, added by blog.js */
+.paper .year {
+    position: relative; width: calc(var(--rail) + 24px);
+    margin: 0 0 20px; padding: 6px 12px;
+    font-size: 28px; color: var(--yellow); text-align: center; text-shadow: 1px 1px 0 #000;
+}
+
+.entry { position: relative; padding: 0 0 44px calc(var(--rail) + 40px); overflow-wrap: break-word; }
+.entry, .entries { scroll-margin-top: 90px; } /* room for the sticky buttons */
+
+/* Red gem on the line next to each entry */
+.entry::before {
+    content: ''; position: absolute; top: 6px; left: calc(var(--rail) - 8px);
+    width: 20px; height: 20px;
+    background: #a32a1e; border: 4px solid #4a120c;
+    box-shadow: inset 4px 4px 0 #e0705f;
+}
+.entry:target::before { background: var(--yellow); box-shadow: none; } /* opened from a #link */
+
+.entry > time { position: absolute; left: 0; top: 4px; width: calc(var(--rail) - 24px); text-align: right; color: #4a3218; }
+.paper .entry h3 { max-width: 660px; font-size: 32px; line-height: 1.1; }
+
+/* Text: line length is kept short because the pixel font is dense */
+.entry :is(p, ul, ol, blockquote) { max-width: 620px; margin: 0 0 18px; font-size: 24px; line-height: 1.45; }
+.entry blockquote { padding-left: 16px; border-left: 4px solid #6d5f42; }
+.entry pre { overflow-x: auto; }
+
+.entry .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 20px; line-height: 1.1; }
+.tags li { padding: 3px 8px; color: #3b2610; background: #e0d2ab; border: 2px solid #6d5f42; }
+
+.entry figure { width: fit-content; max-width: 620px; margin: 0 0 18px; padding: 8px; background: #e8dcb8; border: 2px solid #6d5f42; }
+.entry img { display: block; height: auto; image-rendering: auto; }
+.entry figcaption { padding-top: 8px; font-size: 22px; }
+
+/* ---------- NO ENTRIES / END OF THE JOURNAL ---------- */
+.empty { padding: 32px 0; text-align: center; font-size: 26px; }
+.empty p { margin: 0 0 16px; }
+.quill { display: block; width: 80px; height: 80px; margin: 8px auto; shape-rendering: crispEdges; }
+
+/* ---------- PHONES ---------- */
+@media (max-width: 760px) {
+    /* Each row is one line and slides sideways if it runs out of room */
+    .filters { display: block; margin: 0 -8px 14px; padding: 5px; }
+    .filter-row { flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .filter-row + .filter-row { margin-top: 4px; }
+    .filters button { flex-shrink: 0; min-height: 42px; padding: 2px 6px 6px; font-size: 20px; }
+
+    .journal-bar p { font-size: 20px; }
+    .journal #sort-button { font-size: 19px; padding: 6px 10px; }
+
+    /* Line moves to the left edge, dates go above the title */
+    .entries { --rail: 6px; }
+    .paper .year { width: fit-content; min-width: 120px; }
+    .entry { padding-left: 32px; }
+    .entry, .entries { scroll-margin-top: 116px; }
+    .entry > time { position: static; display: block; margin-bottom: 4px; width: auto; text-align: left; }
+    .paper .entry h3 { font-size: 28px; }
+}

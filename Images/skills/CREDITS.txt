@@ -1,0 +1,51 @@
+SKILL ICONS
+All icons are 32x32 pixel art made for this website. They are not official logos.
+The logos belong to their owners; showing them here does not mean the owners endorse this site.
+
+MODIFIED FROM DEVICON (MIT License, text below) - https://github.com/devicons/devicon
+Redrawn as pixel art by following the originals: new outlines, shading and limited colors.
+  html.png        https://github.com/devicons/devicon/blob/master/icons/html5/html5-original.svg
+                  HTML5 Logo by the W3C, CC BY 3.0 - https://www.w3.org/html/logo/
+  css.png         https://github.com/devicons/devicon/blob/master/icons/css3/css3-original.svg
+  javascript.png  https://github.com/devicons/devicon/blob/master/icons/javascript/javascript-original.svg
+                  JS logo by Christopher Williams, MIT - https://github.com/voodootikigod/logo.js
+                  Copyright (c) 2011 Christopher Williams <chris@iterativedesigns.com> (same MIT text as below)
+  git.png         https://github.com/devicons/devicon/blob/master/icons/git/git-original.svg
+                  Git Logo by Jason Long, CC BY 3.0 - https://git-scm.com/community/logos
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+
+ORIGINAL DRAWINGS (not based on any logo)
+  java.png        a coffee mug (Oracle does not allow its logos to be altered)
+                  https://www.oracle.com/legal/logos.html
+  springboot.png  a boot on a spring (Spring logos are reserved for Broadcom, unaltered)
+                  https://spring.io/trademarks
+  python.png      a snake (the PSF does not approve changes to the Python logo's shape)
+                  https://www.python.org/psf/trademarks/
+  github.png      a cloud with a code branch (GitHub does not allow its logo to be modified)
+                  https://brand.github.com/foundations/logo
+  c.png           a letter C on a blue tile
+  linux.png       a penguin, drawn from scratch. A nod to Tux, the Linux mascot
+                  by Larry Ewing (lewing@isc.tamu.edu) and The GIMP
+                  https://isc.tamu.edu/~lewing/linux/
+
+------------------------------------------------------------
+The MIT License (MIT)
+
+Copyright (c) 2015 konpa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

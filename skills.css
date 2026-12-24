@@ -1,1 +1,73 @@
 /* Skills page only. Shared styles are in theme.css */
+
+/* Small like a game panel, not stretched across the screen */
+.stats { max-width: 600px; margin: 0 auto; }
+
+.tiles {
+    display: flex; flex-wrap: wrap; gap: 4px;
+    margin: 0; padding: 4px; list-style: none;
+    background: var(--stone-dark);
+}
+
+/* Three tiles per row. The total tile stretches over whatever is left of the last row. */
+.tiles li { flex: 0 0 calc((100% - 8px) / 3); }
+.tiles li.total { flex: 1; }
+
+/* One carved tile: icon on the left, level on the right, name underneath */
+.tile {
+    display: grid; grid-template-columns: 64px 50px; justify-content: center; align-items: center; gap: 4px 8px;
+    width: 100%; height: 100%; min-height: 112px; padding: 8px 4px;
+    color: var(--yellow);
+    background: #3e362b;
+    border: 2px solid; border-color: #756a58 #1c1812 #1c1812 #756a58;
+    border-radius: 0;
+}
+.tile img { width: 64px; height: 64px; max-width: none; image-rendering: pixelated; }
+.tile .name { grid-column: 1 / -1; color: #fff; text-align: center; }
+
+button.tile:hover, .tile.picked { background: #5a4e3d; }
+.tile.picked { border-color: #1c1812 #756a58 #756a58 #1c1812; } /* looks pressed in */
+.tile.picked .name { color: var(--yellow); text-decoration: underline; text-underline-offset: 3px; }
+.tile:focus-visible { outline-offset: -5px; }
+
+/* Stacked numbers: level on top, 99 underneath, with a slash between them */
+.level {
+    position: relative; display: block; height: 52px;
+    font-size: 28px; line-height: 24px;
+}
+.level b, .level i { position: absolute; font-weight: 400; font-style: normal; }
+.level b { left: 0; top: 0; }
+.level i { right: 0; bottom: 0; }
+.level::after {
+    content: ''; position: absolute; left: 10px; right: 10px; top: 25px; height: 2px;
+    background: #a89a80; transform: rotate(-24deg);
+}
+
+li.total { width: auto; height: auto; grid-template-columns: 1fr; align-content: center; text-align: center; background: #28231b; }
+.total b { font-size: 36px; font-weight: 400; }
+
+/* Details box, like the tooltip in a stats screen */
+.details {
+    min-height: 108px; margin-top: 12px; padding: 10px 14px;
+    color: #000; text-shadow: none;
+    background: #ffffa0; border: 2px solid #000;
+}
+.details p { margin: 0; }
+/* Pale and hollow when empty, with a notch every 10 levels */
+.bar {
+    height: 18px; margin: 7px 0; border: 2px solid #000;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 9.9 - 2px), #8a8040 0 calc(100% / 9.9)) #ddd48a;
+}
+.bar div { height: 100%; background: #1f7a1f; transition: width .25s steps(8); }
+
+@media (max-width: 480px) {
+    .page main { padding-inline: 6px; }
+    .window { padding: 8px; }
+    button.tile { grid-template-columns: 64px 34px; gap: 4px 2px; padding-inline: 0; }
+    .level { font-size: 24px; }
+    .level::after { left: 5px; right: 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bar div { transition: none; }
+}

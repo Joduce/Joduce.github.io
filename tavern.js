@@ -2,7 +2,7 @@
 (() => {
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const wait = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms));
+const LOADING_TIME = calm ? 500 : 1250;   // milliseconds the loading screen stays up
 
 // Repeatable "random" so everything looks the same every visit
 let seed = 7;
@@ -20,7 +20,6 @@ function showPage() {
     const [who, text] = pages[page];
     $('options').hidden = true;
     $('speech').hidden = false;
-    $('speech').classList.toggle('from-player', who === 'Jonathan');
     if (heads[who]) $('chathead').src = heads[who]; else $('chathead').removeAttribute('src');
     $('speaker').textContent = who;
     $('line').textContent = text;
@@ -75,33 +74,86 @@ async function enterTavern(skipIntro) {
     entering = true;
     document.body.classList.remove('at-title');
     if (!skipIntro) {
-        if (world) { world.openDoors(); await wait(1500); }
         $('loading').classList.add('show');
-        await wait(500);
+        await new Promise((done) => setTimeout(done, LOADING_TIME));
     }
     if (world) world.goInside();
     $('title-screen').hidden = true;
     $('tavern').inert = false;
     document.body.classList.add('in-tavern');
     $('loading').classList.remove('show');
+    document.documentElement.classList.remove('skip-login');
+    history.replaceState(null, '', '#tavern');   // so Back and refresh return to the tavern
     say('welcome');
 }
-$('title-screen').onclick = () => enterTavern(false);
+function logOut() {
+    if (world) world.goOutside();
+    history.replaceState(null, '', location.pathname + location.search);   // drops the #tavern
+    $('title-screen').hidden = false;
+    $('tavern').inert = true;
+    document.body.classList.remove('in-tavern');
+    document.body.classList.add('at-title');
+    entering = false;
+    $('sign-in').focus();
+}
+$('sign-in').onclick = () => enterTavern(false);
+$('sign-in').onkeydown = (e) => { if (e.repeat) e.preventDefault(); };   // holding Enter on Log Out shouldn't sign you back in
+$('log-out').onclick = logOut;
+
+/* ============================================================
+   LOGIN SCREEN FIRE (the rest of the picture is the SVG in index.html)
+   ============================================================ */
+const FLAME_COLORS = [[122, 26, 14], [190, 48, 16], [232, 96, 20], [255, 150, 32], [255, 206, 66], [255, 243, 170]];
+function startFlame(canvas) {
+    const W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d');
+    const pixels = ctx.createImageData(W, H);
+    const heat = new Float32Array(W * (H + 2));   // two extra rows at the bottom are the hot coals
+    function burn() {
+        for (let x = 0; x < W; x++) {
+            const side = Math.abs(x + .5 - W / 2) / (W * .42);   // 0 in the middle, 1 at the edge of the bowl
+            heat[H * W + x] = heat[(H + 1) * W + x] = side < 1 && Math.random() < .62 ? 2 - side * 1.1 : 0;
+        }
+        // Every pixel is the average of the ones under it, a bit colder. That makes it rise and fade
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const under = (y + 1) * W + x;
+            const sum = heat[under] + (x ? heat[under - 1] : 0) + (x < W - 1 ? heat[under + 1] : 0) + heat[Math.min(H + 1, y + 2) * W + x];
+            heat[y * W + x] = Math.max(0, sum / 4 - Math.random() * .05);
+        }
+        for (let i = 0; i < W * H; i++) {
+            const c = FLAME_COLORS[Math.min(5, Math.floor(heat[i] * 7) - 1)];
+            pixels.data[i * 4 + 3] = c ? 255 : 0;
+            if (c) pixels.data.set(c, i * 4);
+        }
+        ctx.putImageData(pixels, 0, 0);
+    }
+    for (let i = 0; i < 90; i++) burn();
+    if (calm) return;   // reduced motion: keep a still flame
+    setInterval(() => { if (!document.body.classList.contains('in-tavern')) burn(); }, 55);
+}
+document.querySelectorAll('.flame').forEach(startFlame);
+$('title-scene').classList.add('burning');
 
 try { world = buildWorld(); }
-catch (err) { console.warn('3D is not available, showing the menu only.', err); }
+catch (err) { console.warn('The tavern room could not be built, showing the menu only.', err); }
+// Graphics card gives up later? tavern.css shows a still picture of the room
+$('game').addEventListener('webglcontextlost', () => document.body.classList.add('no-3d'));
+$('game').addEventListener('webglcontextrestored', () => document.body.classList.remove('no-3d'));
 
-// Coming back from Projects/Skills/Blog? Go straight into the tavern.
-const nav = performance.getEntriesByType('navigation')[0];
-if (document.referrer.startsWith(location.origin + '/') && nav && nav.type === 'navigate') enterTavern(true);
+// The Tavern tab on the other pages links to index.html#tavern: go straight in.
+if (location.hash === '#tavern') enterTavern(true);
 
 /* ============================================================
    3D WORLD
    ============================================================ */
 function buildWorld() {
     const LINES = 500;   // height of the picture in pixels. Lower = chunkier
-    const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: false, alpha: true });
-    renderer.setClearColor(0x000000, 0);
+    // No 3D in this browser? renderer stays null and tavern.css shows a still picture of the
+    // room instead. Everything else (clicking, labels, chat) works the same either way.
+    let renderer = null;
+    try {
+        renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: false, alpha: true });
+        renderer.setClearColor(0x000000, 0);
+    } catch (err) { document.body.classList.add('no-3d'); }
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
     const animations = [];   // functions run every frame with the time in seconds
     const npcs = {};         // name -> { g, height }
@@ -132,7 +184,7 @@ function buildWorld() {
         }
     }
 
-    /* ---------- pixel fire, shared by the torches and the fireplace ---------- */
+    /* ---------- pixel fire, for the fireplace ---------- */
     const FW = 28, FH = 40, heat = new Uint8Array(FW * FH);
     const fireCanvas = document.createElement('canvas'); fireCanvas.width = FW; fireCanvas.height = FH;
     const fireCtx = fireCanvas.getContext('2d'), firePixels = fireCtx.createImageData(FW, FH);
@@ -162,55 +214,27 @@ function buildWorld() {
         new THREE.MeshBasicMaterial({ map: fireTexture, alphaTest: .5 }), x, y + h / 2, z);
 
     /* ============================================================
-       LOGIN SCREEN: castle doors with two braziers
-       ============================================================ */
-    const gate = new THREE.Scene();
-    gate.background = new THREE.Color('#000000');
-    gate.fog = new THREE.Fog('#000000', 14, 34);
-    gate.add(new THREE.HemisphereLight('#a3a8b5', '#2a2018', 1.6));
-    const DOOR_W = 1.85, DOOR_H = 4.6;
-    const arch = (x, y) => Math.abs(x) < DOOR_W && y < DOOR_H - Math.max(0, Math.abs(x) - 1.1);
-    stoneWall(gate, -16, 16, 15, 0, 1, 1.3, .75, arch);
-    for (let x = -12; x < 12; x += 1.5) for (let z = .5; z < 20; z += 1.5) box(gate, 1.47, .1, 1.47, pick(['#4a463f', '#443f39', '#504b43']), x + .75, -.05, z + .75);
-    [-1, 1].forEach((s) => {
-        cyl(gate, .55, .7, 9, '#5b574f', s * 2.9, 4.5, .8, 8);
-        cyl(gate, .85, .95, .6, '#736d63', s * 2.9, .3, .8, 8);
-        box(gate, 1.7, 3.6, .1, '#6f1712', s * 6.3, 5.3, .6); box(gate, .25, 3.6, .12, GOLD, s * 6.3, 5.3, .62);
-        cone(gate, .85, .9, '#6f1712', s * 6.3, 3.1, .6, 4).rotation.x = Math.PI;
-    });
-    // Door frame and doorstep
-    box(gate, 5.2, .9, 1.6, '#736d63', 0, 5.3, .1);
-    [-1, 1].forEach((s) => box(gate, .75, 5, 1.6, '#6b665d', s * 2.2, 2.5, .1));
-    box(gate, 4.4, .1, 3, '#4a463f', 0, -.05, -.9);
-    const doors = [-1, 1].map((s) => {
-        const hinge = group(gate, s * DOOR_W, 0, .1);
-        for (let i = 0; i < 4; i++) box(hinge, .46, 4.9, .2, WOODS[i], -s * (.24 + i * .475), 2.45, 0);
-        [.9, 2.5, 4.1].forEach((y) => box(hinge, 1.8, .2, .28, IRON, -s * .95, y, 0));
-        cyl(hinge, .14, .14, .1, GOLD, -s * 1.6, 2, .2, 8).rotation.x = Math.PI / 2;
-        return hinge;
-    });
-    add(gate, new THREE.PlaneGeometry(5, 6), new THREE.MeshBasicMaterial({ color: '#5e3a18', fog: false }), 0, 3, -1.5);
-    const braziers = [-1, 1].map((s) => {
-        const b = group(gate, 0, 0, 4);
-        cyl(b, .2, .45, 1.8, IRON, 0, .9, 0, 6); cyl(b, .8, .35, .6, '#3a3b3d', 0, 2, 0, 8);
-        fire(b, 1.9, 3, 0, 2.1, .1);
-        const l = new THREE.PointLight('#ffb070', 13, 13, 1.1); l.position.set(0, 3.4, .6); b.add(l);
-        animations.push((t) => { l.intensity = 13 + Math.sin(t * 9 + s) * 1.5 + Math.sin(t * 15) * 1.2; });
-        b.userData.side = s;
-        return b;
-    });
-
-    /* ============================================================
        TAVERN, seen from above. x = left/right, z = back/front
        ============================================================ */
+    seed = 1317513902;   // starting point for the random colors in the room
     const inside = new THREE.Scene();
     inside.background = new THREE.Color('#000000');
-    inside.add(new THREE.HemisphereLight('#fff4de', '#6d6250', 2.2));
-    const lamp = new THREE.DirectionalLight('#fff0d0', 1.5); lamp.position.set(-5, 9, 6); inside.add(lamp);
+    inside.add(new THREE.HemisphereLight('#fff4de', '#6d6250', 2));
+    const lamp = new THREE.DirectionalLight('#fff0d0', 1.3); lamp.position.set(-5, 9, 6); inside.add(lamp);
 
     // Mark something as clickable: "verb name". hint = height of a yellow arrow, for the main three
-    function hotspot(obj, verb, name, action, { npc = false, hint = 0 } = {}) {
+    // tag = [text, x, y, z] adds a stone button, placed relative to the object
+    const tags = [];
+    function hotspot(obj, verb, name, action, { npc = false, hint = 0, tag = null } = {}) {
         const spot = { verb, name, action, npc };
+        if (tag) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'place-tag stone'; b.textContent = tag[0];
+            b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');   // keyboards and screen readers use the tabs and chatbox
+            b.onclick = action; b.spot = spot;
+            $('tavern').prepend(b);
+            tags.push({ b, obj, at: new THREE.Vector3(...tag.slice(1)) });
+        }
         if (hint) {
             const a = group(obj, 0, hint, 0);
             a.rotation.x = -.6; cone(a, .34, .45, '#ffff00', 0, 0, 0, 4).rotation.x = Math.PI; box(a, .16, .5, .16, '#e0c800', 0, .45, 0);
@@ -236,7 +260,7 @@ function buildWorld() {
     box(inside, 18.8, .25, .7, DARK_WOOD, 0, 3.6, -5.75);
 
     // Rug
-    box(inside, 4.4, .04, 3.4, '#5e1712', 0, .02, 1.3); box(inside, 4, .05, 3, GOLD, 0, .025, 1.3); box(inside, 3.8, .06, 2.8, '#7a2018', 0, .03, 1.3);
+    box(inside, 5, .04, 4, '#5e1712', 0, .02, 1.5); box(inside, 4.6, .05, 3.6, GOLD, 0, .025, 1.5); box(inside, 4.4, .06, 3.4, '#7a2018', 0, .03, 1.5);
 
     // Fireplace
     const hearth = group(inside, -5.1, 0, -5);
@@ -247,57 +271,93 @@ function buildWorld() {
     fire(hearth, 1.4, 1.9, 0, .15, .1).rotation.x = -.35;
     hotspot(hearth, 'Warm-hands', 'Fireplace', talk('fire'));
 
-    // Cat
-    const cat = group(inside, -3.3, 0, -2.7);
-    box(cat, .85, .34, .36, '#8a8a86', 0, .42, 0);
-    [-.3, .3].forEach((x) => [-.1, .1].forEach((z) => box(cat, .1, .3, .1, '#7a7a76', x, .15, z)));
-    const catHead = group(cat, .52, .68, 0); catHead.rotation.y = .9;
-    box(catHead, .34, .3, .3, '#96968f', 0, 0, 0); box(catHead, .14, .1, .1, '#c9c5bb', 0, -.06, .18);
-    [-.1, .1].forEach((x) => { cone(catHead, .07, .16, '#7a7a76', x, .22, 0, 4); box(catHead, .06, .06, .03, '#5fbf3a', x, .04, .16); });
-    const tail = group(cat, -.42, .5, 0); box(tail, .09, .6, .09, '#7a7a76', 0, .28, 0); 
-    animations.push((t) => { tail.rotation.z = .5 + Math.sin(t * 2) * .25; });
-    npcs.Cat = { g: cat, height: 1.2, face: [.52, .68, .9, .55] };
-    hotspot(cat, 'Talk-to', 'Cat', talk('cat'), { npc: true });
-
     // Paintings: your real photos
     PHOTOS.forEach((p, i) => {
         const f = group(inside, -2.05 + i * 1.27, 2.1, -5.35); f.rotation.x = -.35;
         box(f, 1.14, 1.14, .1, GOLD, 0, 0, 0);
         const t = new THREE.TextureLoader().load(p.tiny); t.colorSpace = THREE.SRGBColorSpace;
         add(f, new THREE.PlaneGeometry(.94, .94), new THREE.MeshBasicMaterial({ map: t }), 0, 0, .06);
-        hotspot(f, 'View', `Painting: ${p.caption}`, () => openPhoto(i));
+        hotspot(f, 'View', `Painting: ${p.caption}`, () => openPhoto(i),
+            i === 1 ? { tag: ['Paintings', .63, -1.15, 0] } : {});
     });
 
-    // Blocky people
-    function person(parent, name, x, z, turn, { shirt, legs = '#3d3527', skin = '#c79a72', hair = '#3a2513', robe = false, fat = 1 }) {
-        const g = group(parent, x, 0, z); g.scale.setScalar(1.25); g.rotation.y = turn;
-        if (robe) cyl(g, .27, .44, .85, shirt, 0, .43, 0, 7);
-        else [-1, 1].forEach((s) => { box(g, .22, .75, .24, legs, s * .14 * fat, .42, 0); box(g, .23, .12, .36, '#2c2117', s * .14 * fat, .06, .05); });
-        const chest = cyl(g, .4 * fat, .29 * fat, .72, shirt, 0, 1.12, 0, 8); chest.scale.z = .62;
-        box(g, .56 * fat, .1, .4 * fat, '#2c2117', 0, .8, 0);
+    /* ---------- JONATHAN, the host. Change his looks with these colors ---------- */
+    const LOOK = {
+        skin: '#e8bd94', cheek: '#dd9f7c', hair: '#1a1a22', hairMid: '#32333f', hairShine: '#565a70',
+        top: '#1d1c22', sleeves: '#34333c', trousers: '#2b2a31', boots: '#131217',
+        trim: GOLD, frames: '#0b0b0d', lens: '#f4f6f4', eyes: '#2a1a10',
+    };
+    // Box that gets narrower towards the bottom (or top). w and d are the sizes at the top
+    const wedge = (p, w, bottom, h, d, c, x, y, z) => {
+        const m = cyl(p, Math.SQRT1_2, Math.SQRT1_2 * bottom, h, c, x, y, z, 4);
+        m.geometry.rotateY(Math.PI / 4); m.scale.set(w, 1, d);
+        return m;
+    };
+    function buildJonathan(x, z) {
+        const g = group(inside, x, 0, z); g.scale.setScalar(1.65);
+        // Legs and boots
+        [-1, 1].forEach((s) => {
+            wedge(g, .25, .85, .46, .27, LOOK.trousers, s * .15, .36, 0);
+            box(g, .27, .17, .38, LOOK.boots, s * .16, .085, .05); box(g, .28, .04, .3, LOOK.sleeves, s * .16, .18, .02);
+        });
+        // Black tunic with gold trim
+        const body = group(g, 0, .56, 0);
+        wedge(body, .56, 1.1, .2, .36, LOOK.top, 0, .05, 0); box(body, .63, .04, .41, LOOK.trim, 0, -.05, 0);
+        wedge(body, .7, .78, .5, .4, LOOK.top, 0, .36, 0);
+        box(body, .57, .08, .35, '#4a331b', 0, .15, 0); box(body, .13, .11, .05, LOOK.trim, 0, .15, .185);
+        [-1, 1].forEach((s) => { box(body, .05, .26, .03, LOOK.trim, s * .07, .5, .19).rotation.z = s * -.5; });
+        // Arms: charcoal sleeves, gold cuffs, bare hands
         const arms = [-1, 1].map((s) => {
-            const a = group(g, s * .46 * fat, 1.4, 0); a.rotation.z = s * .14;
-            cyl(a, .13, .1, .42, shirt, 0, -.18, 0, 6); cyl(a, .085, .075, .3, skin, 0, -.5, 0, 6); box(a, .13, .15, .15, skin, 0, -.7, 0);
+            const a = group(g, s * .4, 1.08, 0);
+            wedge(a, .24, .8, .44, .28, LOOK.sleeves, 0, -.16, 0);
+            box(a, .22, .05, .25, LOOK.trim, 0, -.39, 0); box(a, .17, .17, .19, LOOK.skin, 0, -.49, .01);
             return a;
         });
-        const head = group(g, 0, 1.74, 0);
-        cyl(head, .1, .12, .16, skin, 0, -.24, 0, 6);
-        cyl(head, .23, .16, .4, skin, 0, 0, 0, 8);
-        box(head, .07, .12, .09, skin, 0, -.02, .23);
-        [-.08, .08].forEach((ex) => { box(head, .08, .05, .03, '#f1ede2', ex, .06, .2); box(head, .035, .05, .04, '#1a130d', ex, .06, .205); box(head, .1, .025, .04, hair, ex, .115, .2); });
-        box(head, .12, .025, .03, '#7a3b2c', 0, -.12, .175);
-        cyl(head, .2, .255, .16, hair, 0, .22, -.02, 8); box(head, .4, .3, .12, hair, 0, .04, -.19);
-        const off = rand(0, 6);
-        animations.push((t) => {
-            const b = Math.sin(t * 1.8 + off);
-            chest.scale.y = 1 + b * .015; head.position.y = 1.74 + b * .012;
-            arms.forEach((a, i) => { a.rotation.x = b * .06 * (i ? 1 : -1); });
+        // Head: a bit too big on purpose, and tipped up towards the camera
+        const head = group(g, 0, 1.17, 0);
+        box(head, .22, .14, .2, LOOK.skin, 0, 0, 0);
+        const skull = group(head, 0, .36, 0);
+        wedge(skull, .7, .8, .62, .6, LOOK.skin, 0, 0, 0);
+        [-1, 1].forEach((s) => box(skull, .08, .15, .13, LOOK.skin, s * .35, -.04, 0));
+        // Face, laid on the front of the head
+        const face = group(skull, 0, 0, .275); face.rotation.x = .1;
+        const eyes = [-1, 1].map((s) => {
+            box(face, .27, .23, .04, LOOK.frames, s * .155, .0, .02);
+            box(face, .19, .15, .04, LOOK.lens, s * .155, .0, .03);
+            box(face, .04, .05, .3, LOOK.frames, s * .31, .02, -.12);        // arm of the glasses
+            const eye = group(face, s * .145, 0, .05);
+            box(eye, .085, .12, .02, LOOK.eyes, 0, 0, 0); box(eye, .035, .04, .02, '#ffffff', .02, .03, .006);
+            box(face, .1, .045, .02, LOOK.cheek, s * .2, -.155, .005);
+            return eye;
         });
-        npcs[name] = { g, height: 2.75 };
-        return { g, head };
+        box(face, .07, .04, .05, LOOK.frames, 0, .03, .02);
+        box(face, .06, .07, .06, LOOK.skin, 0, -.08, .03);
+        box(face, .13, .03, .02, '#8a4030', 0, -.205, .01); [-1, 1].forEach((s) => box(face, .03, .03, .02, '#8a4030', s * .075, -.18, .01));
+        // Black hair: cap, back, sides
+        wedge(skull, .74, 1.04, .2, .66, LOOK.hair, 0, .36, -.02);
+        box(skull, .76, .5, .16, LOOK.hair, 0, .1, -.28);
+        [-1, 1].forEach((s) => box(skull, .07, .2, .34, LOOK.hair, s * .36, .2, -.06));
+        // Locks combed back over the top, with lighter strands so it doesn't look like one black block
+        [[-.29, 'hairMid'], [-.145, 'hair'], [0, 'hairShine'], [.145, 'hairMid'], [.29, 'hair']].forEach(([hx, c], i) => {
+            box(skull, .135, .09 + (i % 2) * .03, .6, LOOK[c], hx, .48, -.02).rotation.y = .12;
+        });
+        // Fringe swept to one side (x, y, tilt, color), pointed at the tips
+        [[-.29, .27, -.35, 'hair'], [-.15, .28, -.4, 'hairMid'], [0, .3, -.45, 'hair'], [.14, .3, -.45, 'hairShine'], [.28, .29, -.3, 'hairMid']].forEach(([hx, hy, r, c], i) => {
+            wedge(skull, .17, .35, .26, .09, LOOK[c], hx, hy, .315 + i * .004).rotation.z = r;
+        });
+        // Breathe, look around a little, blink
+        animations.push((t) => {
+            const b = Math.sin(t * 1.8);
+            body.scale.y = 1 + b * .015; head.position.y = 1.17 + b * .01;
+            head.rotation.set(-.46, Math.sin(t * .5) * .16, Math.sin(t * .8) * .03);
+            arms.forEach((a, i) => { a.rotation.set(b * .05 * (i ? 1 : -1), 0, (i ? 1 : -1) * (.2 + b * .02)); });
+            const shut = t % 4 > 3.85; eyes.forEach((e) => { e.scale.y = shut ? .15 : 1; });
+        });
+        npcs.Jonathan = { g, height: 4.3 };
+        return g;
     }
 
-    // Bar, bottles, innkeeper
+    // Bar and bottles
     const bar = group(inside, 5.8, 0, -3.6);
     for (let i = 0; i < 9; i++) box(bar, .58, 1.1, .8, pick(WOODS), -2.4 + i * .6, .55, 1.1);
     box(bar, 5.8, .16, 1.1, '#7d5c36', 0, 1.18, 1.1);
@@ -310,10 +370,13 @@ function buildWorld() {
     });
     const mug = (p, x, y, z) => { cyl(p, .13, .13, .28, '#8c8d8e', x, y, z, 7); cyl(p, .12, .12, .05, '#e9dfc0', x, y + .15, z, 7); };
     [-1.9, -1.45, 1.9].forEach((x) => mug(bar, x, 1.4, 1.1));
-    const keeper = person(bar, 'Innkeeper', .1, 0, 0, { shirt: '#d5cba9', hair: '#6b6258', fat: 1.2 });
-    box(keeper.g, .5, .95, .08, '#7d5c36', 0, .95, .3);
-    cone(keeper.head, .17, .32, '#6b6258', 0, -.2, .1).rotation.x = Math.PI;
-    hotspot(keeper.g, 'Talk-to', 'Innkeeper', talk('welcome'), { npc: true });
+    // Candles on the bar, stools in front of it
+    const candle = (p, x, y, z) => { cyl(p, .07, .08, .28, '#e9dfc0', x, y, z, 6); cone(p, .06, .18, new THREE.MeshBasicMaterial({ color: '#ffc83a' }), x, y + .24, z, 4); };
+    candle(bar, -.6, 1.4, 1.1); candle(bar, 1, 1.4, 1.1);
+    [-2, -.5, 1].forEach((x) => {
+        const s = group(bar, x, 0, 2.35);
+        cyl(s, .36, .32, .12, '#745431', 0, .72, 0, 8); cyl(s, .09, .2, .68, DARK_WOOD, 0, .34, 0, 6);
+    });
 
     const barrel = (x, z) => {
         cyl(inside, .42, .5, .55, '#6d4e2c', x, .82, z, 8); cyl(inside, .5, .42, .55, '#654727', x, .28, z, 8);
@@ -327,26 +390,21 @@ function buildWorld() {
         for (let i = 0; i < 4; i++) box(g, .48, .12, 1.5, WOODS[i], -.75 + i * .5, 1, 0);
         [-.8, .8].forEach((a) => [-.55, .55].forEach((b) => box(g, .14, .95, .14, DARK_WOOD, a, .47, b)));
         [-1.25, 1.25].forEach((b) => { box(g, 1.8, .1, .42, '#6d4e2c', 0, .55, b); [-.7, .7].forEach((a) => box(g, .12, .52, .3, DARK_WOOD, a, .26, b)); });
-        cyl(g, .07, .08, .28, '#e9dfc0', 0, 1.2, 0, 6); cone(g, .06, .18, new THREE.MeshBasicMaterial({ color: '#ffc83a' }), 0, 1.44, 0, 4);
+        candle(g, 0, 1.2, 0);
         mug(g, -.55, 1.2, .3); mug(g, .5, 1.2, -.2);
         cyl(g, .26, .2, .1, '#7d5c36', .35, 1.1, .4, 8);
     };
     table(-4, 2.9); table(4, 2.9);
 
-    const wizard = person(inside, 'Wizard', -5.7, 2.8, .7, { shirt: '#2c3f8c', hair: '#b9b4a8', robe: true });
-    cyl(wizard.head, .42, .42, .05, '#22326f', 0, .2, 0, 10); cone(wizard.head, .26, .75, '#2c3f8c', 0, .58, -.02, 7).rotation.x = -.12;
-    cone(wizard.head, .17, .55, '#b9b4a8', 0, -.33, .11).rotation.x = Math.PI;
-    hotspot(wizard.g, 'Talk-to', 'Wizard', talk('wizard'), { npc: true });
-
-    const knight = person(inside, 'Knight', 2.7, -.9, -.4, { shirt: '#85898f', legs: '#74787e' });
-    cyl(knight.head, .24, .27, .3, '#92969c', 0, .17, -.03, 8); cone(knight.head, .24, .16, '#92969c', 0, .4, -.03, 8);
-    box(knight.head, .06, .26, .05, '#92969c', 0, .03, .26); box(knight.g, .3, .5, .04, '#7a2018', 0, 1.12, .27);
-    const kShield = group(knight.g, .66, .95, .12); box(kShield, .1, .7, .5, '#7a2018', 0, 0, 0); box(kShield, .12, .5, .1, GOLD, 0, 0, 0);
-    hotspot(knight.g, 'Talk-to', 'Knight', talk('knight'), { npc: true });
-
-    const me = person(inside, 'Jonathan', 0, 1.3, 0, { shirt: '#8a1f17', legs: '#2f3b52', hair: '#17110d' });
-    const cape = box(me.g, .7, 1.15, .05, '#1f1f22', 0, .92, -.32); cape.rotation.x = .1;
-    hotspot(me.g, 'Talk-to', 'Jonathan', talk('who'), { npc: true });
+    // Jonathan stands on the rug, in a pool of warm light
+    const me = buildJonathan(0, 1.5);
+    hotspot(me, 'Talk-to', 'Jonathan', talk('welcome'), { npc: true });
+    const shadow = add(inside, new THREE.CircleGeometry(.95, 10), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .35 }), 0, .07, 1.5);
+    shadow.rotation.x = -Math.PI / 2; shadow.scale.y = .7;
+    const spot = new THREE.SpotLight('#ffd9a0', 90, 0, .5, .8); spot.position.set(0, 9, 5); spot.target.position.set(0, 0, 1.2);
+    inside.add(spot, spot.target);
+    const glow = new THREE.PointLight('#ff9a48', 7, 7); glow.position.set(-5.1, 1.4, -3.4); inside.add(glow);
+    animations.push((t) => { glow.intensity = 7 + Math.sin(t * 9) * .7 + Math.sin(t * 23) * .4; });
 
     // PROJECTS: quest board
     const board = group(inside, -7.2, 0, .5);
@@ -357,7 +415,7 @@ function buildWorld() {
         const n = box(face, .46, .42, .02, ['#e0d3a8', '#cbb98f'][i % 2], x, y, .12); n.rotation.z = r;
         box(face, .28, .04, .02, '#5b4a33', x, y, .135); box(face, .07, .07, .04, '#a3231a', x, y + .17, .14);
     });
-    hotspot(board, 'Read', 'Quest board (Projects)', goTo('./projects.html'), { hint: 2.6 });
+    hotspot(board, 'Read', 'Quest board (Projects)', goTo('./projects.html'), { hint: 2.6, tag: ['Projects', 0, 0, .9] });
 
     // SKILLS: weapon rack
     const rack = group(inside, 7.3, 0, 1.6);
@@ -367,7 +425,7 @@ function buildWorld() {
     const sword = tool(-.8); box(sword, .18, 1.4, .06, '#3f8f86', 0, 1.1, 0); box(sword, .56, .12, .14, GOLD, 0, .42, 0); box(sword, .11, .4, .12, '#2c2117', 0, .2, 0);
     const shield = tool(0); cyl(shield, .55, .55, .12, '#35568a', 0, .75, 0, 8).rotation.x = Math.PI / 2; box(shield, .14, .8, .06, GOLD, 0, .75, .09); box(shield, .8, .14, .06, GOLD, 0, .75, .09);
     const axe = tool(.8); cyl(axe, .06, .06, 1.8, '#6d4e2c', 0, .9, 0, 5); box(axe, .62, .5, .08, '#8f2c22', 0, 1.5, 0);
-    hotspot(rack, 'Inspect', 'Weapon rack (Skills)', goTo('./skills.html'), { hint: 2.6 });
+    hotspot(rack, 'Inspect', 'Weapon rack (Skills)', goTo('./skills.html'), { hint: 2.6, tag: ['Skills', 0, 0, 1.1] });
 
     // BLOG: journal on a stand, with a bookshelf behind it
     const shelf = group(inside, -8, 0, -5.05);
@@ -382,26 +440,29 @@ function buildWorld() {
     box(book, 1.4, .1, .95, '#7a2018', 0, 0, 0);
     [-1, 1].forEach((s) => { const pg = box(book, .62, .1, .82, '#e0d3a8', s * .32, .1, 0); pg.rotation.z = s * .12;
         [-.2, 0, .2].forEach((z) => box(pg, .4, .02, .05, '#5b4a33', 0, .055, z)); });
-    hotspot(lectern, 'Read', 'Journal (Blog)', goTo('./blog.html'), { hint: 2.1 });
+    hotspot(lectern, 'Read', 'Journal (Blog)', goTo('./blog.html'), { hint: 2.1, tag: ['Blog', 1.5, .5, .2] });
 
     /* ============================================================
        CHATHEADS AND MINIMAP (photographed once, at the start)
        ============================================================ */
     animations.forEach((fn) => fn(0));
-    renderer.setSize(104, 104, false);
-    for (const [name, { g, face: f }] of Object.entries(npcs)) {
-        const studio = new THREE.Scene(), model = g.clone();
-        model.position.set(0, 0, 0); model.scale.setScalar(1); model.rotation.y = f ? -f[2] : 0;
+    if (renderer) {
+        renderer.setSize(104, 104, false);
+        const studio = new THREE.Scene(), model = me.clone();
+        model.position.set(0, 0, 0); model.scale.setScalar(1);
         studio.add(new THREE.HemisphereLight('#ffffff', '#8a8070', 2.2), model);
         const sun = new THREE.DirectionalLight('#ffffff', 1.6); sun.position.set(-2, 2, 4); studio.add(sun);
         const cam = new THREE.PerspectiveCamera(20, 1, .1, 20);
-        const at = f ? new THREE.Vector3(f[0], f[1], 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -f[2]) : new THREE.Vector3(0, name === 'Wizard' ? 1.88 : 1.66, 0);
-        const far = f ? 3 : name === 'Wizard' ? 4.4 : 3.3;
-        cam.position.set(at.x + (name === 'Jonathan' ? -.9 : .9), at.y + .15, at.z + far); cam.lookAt(at);
+        cam.position.set(.7, 2.79, 3.6); cam.lookAt(0, 1.54, 0);
         renderer.render(studio, cam);
-        heads[name] = renderer.domElement.toDataURL();
+        heads.Jonathan = renderer.domElement.toDataURL();
+    } else {
+        heads.Jonathan = './Images/ui/jonathan.png';
+        const map = new Image();
+        map.onload = () => $('minimap').getContext('2d').drawImage(map, 0, 0);
+        map.src = './Images/ui/minimap.png';
     }
-    {
+    if (renderer) {
         renderer.setSize(150, 150, false);
         const cam = new THREE.OrthographicCamera(-10, 10, 10, -10, .1, 50); cam.position.set(0, 20, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0);
         renderer.render(inside, cam);
@@ -410,7 +471,7 @@ function buildWorld() {
             const p = o.getWorldPosition(new THREE.Vector3()), x = Math.round(75 + p.x * 7.5), y = Math.round(75 + p.z * 7.5);
             m.fillStyle = '#000'; m.fillRect(x - 1, y - 1, 5, 5); m.fillStyle = c; m.fillRect(x - 1, y - 1, 4, 4);
         };
-        Object.entries(npcs).forEach(([n, { g }]) => dot(g, n === 'Jonathan' ? '#ffffff' : '#ffff00'));
+        dot(me, '#ffffff');
         [board, rack, lectern].forEach((o) => dot(o, '#ff2010'));
     }
 
@@ -418,7 +479,7 @@ function buildWorld() {
        MOUSE, CAMERA, GAME LOOP
        ============================================================ */
     const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
-    let hovered = null, isInside = false, openedAt = 0, aspect = 1, panX = 0, drag = null;
+    let hovered = null, isInside = false, aspect = 1, panX = 0, drag = null;
 
     function point(e) {
         mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
@@ -437,10 +498,10 @@ function buildWorld() {
             $('hover-text').append(spot.verb + ' ', b);
         }
     }
-    const maxPan = () => Math.max(0, 5 * (1.5 - aspect));   // narrow screens can drag sideways
+    const maxPan = () => (renderer ? Math.max(0, 5 * (1.5 - aspect)) : 0);   // narrow screens can drag sideways
     addEventListener('pointermove', (e) => {
         if (drag) panX = THREE.MathUtils.clamp(drag.pan - (e.clientX - drag.x) * .025, -maxPan(), maxPan());
-        if (e.target === $('game')) point(e); else setHover(null);
+        if (e.target === $('game')) point(e); else setHover(e.target.spot || null);
     });
     $('game').addEventListener('pointerdown', (e) => { drag = { x: e.clientX, pan: panX }; point(e); });
     addEventListener('pointerup', () => { setTimeout(() => { drag = null; }); });
@@ -457,27 +518,27 @@ function buildWorld() {
 
     function resize() {
         aspect = innerWidth / innerHeight;
-        renderer.setSize(Math.round(LINES * aspect), LINES, false);
+        if (renderer) renderer.setSize(Math.round(LINES * aspect), LINES, false);
         camera.aspect = aspect; camera.updateProjectionMatrix();
         panX = THREE.MathUtils.clamp(panX, -maxPan(), maxPan());
-        braziers.forEach((b) => { b.position.x = b.userData.side * Math.min(5.2, 4.2 * aspect); });
     }
     addEventListener('resize', resize); resize();
 
-    const ease = (k) => k * k * (3 - 2 * k), v = new THREE.Vector3();
-    function placeCamera(now) {
-        if (isInside) {
-            // Far enough back to fit the room, looking down from above
-            const halfWidth = aspect < 1.2 ? 5.5 : 9.8;
-            const d = Math.max(26, halfWidth / (Math.tan(35 * Math.PI / 360) * aspect));
-            camera.position.set(panX, d * .82, .9 + d * .57);
-            camera.lookAt(panX, 0, .9);
-            return;
+    const v = new THREE.Vector3();
+    function placeCamera() {
+        // Far enough back to fit the room, looking down from above
+        const halfWidth = aspect < 1.2 ? 5.5 : 9.8;
+        const d = Math.max(26, halfWidth / (Math.tan(35 * Math.PI / 360) * aspect));
+        camera.position.set(panX, d * .82, .9 + d * .57);
+        camera.lookAt(panX, 0, .9);
+    }
+
+    // Keep the stone buttons stuck to their objects
+    function placeTags() {
+        for (const { b, obj, at } of tags) {
+            obj.localToWorld(v.copy(at)).project(camera);
+            b.style.transform = `translate(${Math.round((v.x + 1) / 2 * innerWidth)}px, ${Math.round((1 - v.y) / 2 * innerHeight)}px) translate(-50%, -50%)`;
         }
-        const k = openedAt ? ease(Math.min(1, (now - openedAt) / 1.7)) : 0;
-        doors.forEach((d, i) => { d.rotation.y = Math.min(1, k * 1.8) * 1.5 * (i ? -1 : 1) * -1; });
-        camera.position.set(0, 3.2 - k * .8, 16 - k * 14.5);
-        camera.lookAt(0, 3.9 - k * 1.5, -2);
     }
 
     // Yellow text over someone's head
@@ -498,18 +559,21 @@ function buildWorld() {
     }
 
     function frame() {
-        const now = performance.now() / 1000;
-        if (!calm) animations.forEach((fn) => fn(now));
-        placeCamera(now);
-        renderer.render(isInside ? inside : gate, camera);
-        if (isInside) updateShout(now);
         requestAnimationFrame(frame);
+        if (!isInside) return;   // nothing to draw while the login screen is up
+        const now = performance.now() / 1000;
+        if (renderer && !calm) animations.forEach((fn) => fn(now));
+        placeCamera();
+        if (renderer) renderer.render(inside, camera);
+        else { camera.updateMatrixWorld(); inside.updateMatrixWorld(); }   // drawing normally does this; clicking needs it
+        placeTags();
+        updateShout(now);
     }
     frame();
 
     return {
-        openDoors() { if (!calm) openedAt = performance.now() / 1000; },
         goInside() { isInside = true; nextShout = performance.now() / 1000 + 2; },
+        goOutside() { isInside = false; setHover(null); shout = null; $('shout').textContent = ''; },
     };
 }
 })();
