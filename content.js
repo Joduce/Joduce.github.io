@@ -83,13 +83,20 @@ const SHOUT_FOR = 4;      // seconds it stays up
 //     { title: "Book title", author: "Author" },
 const BOOKS = {
     reading: [
-
+        { title: "The Toll", author: "Neal Shusterman" },
     ],
     read: [
-
+        { title: "Scythe", author: "Neal Shusterman" },
+        { title: "Thunderhead", author: "Neal Shusterman" },
+        { title: "Dry", author: "Neal and Jarrod Shusterman" },
+        { title: "Fahrenheit 451", author: "Ray Bradbury" },
+        { title: "Framed" },
     ],
     backlog: [
-
+        { title: "Red Rising", author: "Pierce Brown" },
+        { title: "A Mind for Numbers", author: "Barbara Oakley" },
+        { title: "Rising Thunder", author: "Neal Shusterman" },
+        { title: "Gleanings", author: "Neal Shusterman" },
     ],
 };
 
