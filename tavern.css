@@ -225,14 +225,30 @@ body.in-tavern #tavern { visibility: visible; }
     .tabs svg { width: 20px; height: 20px; }
     .socials { left: 8px; right: 8px; top: 62px; width: auto; grid-template-columns: repeat(3, 1fr); }
     #hover-text { top: 112px; }
-    #log-out { right: 8px; bottom: 8px; width: 120px; }
-    #chatbox { left: 8px; height: 200px; width: calc(100% - 16px); bottom: 60px; }
+    #log-out { right: 8px; bottom: 8px; }
+    #chatbox { left: 8px; width: calc(100% - 16px); bottom: 50px; }
     #choices:has(:nth-child(4)) { display: block; }
     #choices:has(:nth-child(4)) button { padding-block: 3px; }
     .shelves { grid-template-columns: 1fr; }
     #item-picture { height: 180px; }
-    #speech { padding-inline: 8px; gap: 6px; }
-    #chathead { width: 84px; height: 84px; }
+}
+
+/* Phones, upright or sideways: a small chatbox that is only as tall as its text */
+@media (max-width: 760px), (max-height: 500px) {
+    #chatbox { height: auto; padding: 4px; font-size: 19px; }
+    #speech, #options { height: auto; padding: 7px 10px; }
+    #speech { min-height: 78px; gap: 8px; padding-bottom: 30px; }
+    #speaker { margin-bottom: 1px !important; }
+    #chathead { width: 52px; height: 52px; }
+    #next { padding-bottom: 6px; }
+    #options p { margin-bottom: 0; }
+    #choices button { min-height: 34px; padding: 4px 16px; }
+    #log-out { width: 104px; min-height: 36px; padding: 4px; font-size: 19px; }
+}
+/* Sideways phones: keep everything close to the edges */
+@media (max-height: 500px) and (min-width: 761px) {
+    #chatbox { left: 12px; bottom: 12px; width: min(480px, 60%); }
+    #log-out { bottom: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .click-x { display: none; } }
