@@ -108,15 +108,15 @@ body.in-tavern #tavern { visibility: visible; }
 #hover-text { position: absolute; left: 16px; top: 76px; color: #fff; font-size: 24px; }
 #hover-text b.npc { color: var(--yellow); }
 
-#log-out { position: absolute; right: 16px; bottom: 10px; width: 150px; min-height: 44px; padding: 8px; color: var(--orange); }
+#log-out { position: absolute; right: 16px; bottom: 28px; width: 150px; min-height: 44px; padding: 8px; color: var(--orange); }
 #log-out:hover, #log-out:focus-visible { color: #fff; background-color: #7a2018; background-blend-mode: overlay; }
 
 #shout { position: absolute; left: 0; top: 0; width: max-content; max-width: min(420px, 100vw - 24px); text-align: center; }
 
 /* Chatbox */
 #chatbox {
-    position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
-    width: min(720px, calc(100% - 16px)); height: 176px; padding: 8px;
+    position: absolute; left: 28px; bottom: 28px;   /* bottom left, with some room around it */
+    width: min(720px, calc(100% - 230px)); height: 176px; padding: 8px;
     color: #000; text-shadow: none; text-align: center;
 }
 #speech, #options {
@@ -219,8 +219,6 @@ body.in-tavern #tavern { visibility: visible; }
     #minimap { display: none; }
     .socials { top: 12px; }
 }
-/* Log Out always stays in the bottom right corner, so the chatbox makes room for it */
-@media (max-width: 1080px) { #chatbox { left: 8px; transform: none; width: min(720px, calc(100% - 190px)); } }
 @media (max-width: 760px) {
     .tabs { left: 8px; right: 8px; top: 8px; }
     .tabs a { flex: 1; justify-content: center; gap: 6px; padding: 9px 4px; font-size: 22px; }
@@ -228,7 +226,7 @@ body.in-tavern #tavern { visibility: visible; }
     .socials { left: 8px; right: 8px; top: 62px; width: auto; grid-template-columns: repeat(3, 1fr); }
     #hover-text { top: 112px; }
     #log-out { right: 8px; bottom: 8px; width: 120px; }
-    #chatbox { height: 200px; width: calc(100% - 16px); bottom: 60px; }
+    #chatbox { left: 8px; height: 200px; width: calc(100% - 16px); bottom: 60px; }
     #choices:has(:nth-child(4)) { display: block; }
     #choices:has(:nth-child(4)) button { padding-block: 3px; }
     .shelves { grid-template-columns: 1fr; }
