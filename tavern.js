@@ -16,7 +16,10 @@ const heads = {};     // name -> little 3D portrait, filled in by buildWorld
 let pages = [], page = 0;
 
 function showPage() {
-    if (page >= pages.length) return showOptions();
+    if (page >= pages.length) {
+        if (pages === DIALOGUE.howto || pages === DIALOGUE.howtoTouch) knowsHowTo(true);
+        return showOptions();
+    }
     const [who, text] = pages[page];
     $('options').hidden = true;
     $('speech').hidden = false;
@@ -24,6 +27,15 @@ function showPage() {
     $('speaker').textContent = who;
     $('line').textContent = text;
     $('next').focus({ preventScroll: true });
+}
+// Has this visitor read the instructions? Remembered until they close the tab
+let read = false;
+function knowsHowTo(now) {
+    try {   // some privacy settings block sessionStorage
+        if (now) sessionStorage.setItem('knowsHowTo', 'yes');
+        read = read || sessionStorage.getItem('knowsHowTo') === 'yes';
+    } catch { /* then it's only remembered until the page changes */ }
+    return read = read || !!now;
 }
 function showOptions() {
     $('speech').hidden = true;
@@ -146,7 +158,7 @@ function openBooks() {
 const message = (text) => show([['', text]]);
 const nextShout = shuffler(SHOUTS);
 function talkToJonathan() {
-    say('welcome');
+    if (knowsHowTo()) showOptions(); else say('welcome');
     if (SHOUTS.length) world.shout(nextShout());
 }
 
@@ -233,7 +245,8 @@ async function enterTavern(skipIntro) {
     $('loading').classList.remove('show');
     document.documentElement.classList.remove('skip-login');
     history.replaceState(null, '', '#tavern');   // so Back and refresh return to the tavern
-    say(matchMedia('(pointer: coarse)').matches ? 'howtoTouch' : 'howto');
+    if (knowsHowTo()) showOptions();
+    else say(matchMedia('(pointer: coarse)').matches ? 'howtoTouch' : 'howto');
 }
 function logOut() {
     closeMenu();

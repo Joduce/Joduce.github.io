@@ -4,7 +4,7 @@
 
 // Each line is one chatbox page: [who is talking, what they say]. Keep them short!
 const DIALOGUE = {
-    // Shown when you walk in: how everything works
+    // Shown the first time you walk in: how everything works
     howto: [
         ["", "Welcome to the tavern! Left-click things in the room to interact with them."],
         ["", "Right-click for more options, like Examine. The top left corner names whatever you point at."],
@@ -16,7 +16,7 @@ const DIALOGUE = {
         ["", "Hold your finger on something for more options. Drag sideways to look around the room."],
         ["", "Tap Jonathan to talk, or use the tabs up top for Projects, Skills and Blog."],
     ],
-    // When someone talks to you
+    // When someone talks to you before reading the instructions. After that it goes straight to the options
     welcome: [
         ["Jonathan", "Hey there, welcome to my tavern! Come in and warm yourself by the fire."],
         ["Jonathan", "What would you like to know?"],
@@ -60,7 +60,11 @@ const SHOUTS = [
     "Try the jukebox!",
     "There's more to find in here!",
     "Nice to see you!",
-    "My favorite movie is The Amazing Spider-Man. Andrew Garfield my goat."
+    "My favorite movie is The Amazing Spider-Man. Andrew Garfield my goat.",
+    "My trombone is one of my prized possessions ",
+    "Have you tried Old School Runescape, it get's addicting. Fast.",
+    "Have you tried Hades... Holy crap.",
+    
 ];
 const SHOUT_FOR = 4;      // seconds it stays up
 
