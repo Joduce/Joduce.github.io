@@ -9,17 +9,6 @@ let seed = 7;
 const rand = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); };
 const pick = (list) => list[Math.floor(rand(0, list.length))];
 
-// Speckled stone and parchment for the interface
-function speckled(name, base, colors) {
-    const c = document.createElement('canvas'); c.width = c.height = 64;
-    const g = c.getContext('2d');
-    g.fillStyle = base; g.fillRect(0, 0, 64, 64);
-    for (let i = 0; i < 420; i++) { g.fillStyle = pick(colors); g.fillRect(Math.floor(rand(0, 64)), Math.floor(rand(0, 64)), Math.ceil(rand(0, 3)), 1); }
-    document.documentElement.style.setProperty(name, `url(${c.toDataURL()})`);
-}
-speckled('--stone-texture', '#494034', ['#50473a', '#423a2f', '#544a3c', '#3e362b']);
-speckled('--paper-texture', '#cbb98f', ['#c4b186', '#d1c098', '#bfab7f', '#c8b58a']);
-
 /* ============================================================
    CHATBOX
    ============================================================ */

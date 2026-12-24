@@ -1,60 +1,35 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="stylesheet" href="./style.css">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Skills</title>
+    <title>Skills | Jonathan Duran</title>
+    <meta name="description" content="Jonathan Duran's skills.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./theme.css">
+    <link rel="stylesheet" href="./skills.css">
 </head>
-<body>
+<body class="page">
+    <nav class="tabs" aria-label="Main">
+        <a href="./index.html"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#7a2018" d="M5 1h2v1h2v1h2v2H1V3h2V2h2z"/><path fill="#8f7142" d="M2 5h8v6H2z"/><path fill="#2c2117" d="M5 7h2v4H5z"/></svg> Tavern</a>
+        <a href="./projects.html"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#3f7fe0" d="M5 0h2v3h5v2h-2v2h1v5H9v-2H3v2H1V7h1V5H0V3h5z"/><path fill="#a8cdff" d="M5 3h2v2h2v1H7v2H5V6H3V5h2z"/></svg> Projects</a>
+        <a href="./skills.html" aria-current="page"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#c8372d" d="M1 6h3v6H1z"/><path fill="#3fae3f" d="M5 1h3v11H5z"/><path fill="#3f7fe0" d="M9 4h3v8H9z"/></svg> Skills</a>
+        <a href="./blog.html"><svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#7a2a1c" d="M0 2h12v9H0z"/><path fill="#f0e2b6" d="M1 1h4v8H1zM7 1h4v8H7z"/><path fill="#8a7a55" d="M2 3h2v1H2zM2 5h2v1H2zM8 3h2v1H8zM8 5h2v1H8z"/></svg> Blog</a>
+    </nav>
 
-    <nav>
-            <ul>
-                <li><a href="./index.html">Home</a></li>
-                <li><a class="active" href="./skills.html">Skills</a></li>
-                <li><a href="./projects.html">Projects</a></li>
-                <li><a href="./blog.html">Blog</a></li>
-                
-            </ul>
-        </nav>
-    <hr>
-
-    <h1>My Skills </h1>
-    
-
-        <!-- Will change this from skill bar to skill tree, once
-         I have more knowledge on this stuff. -->
-
-        <p>HTML</p>
-        <div class="container">
-            <div class="skills html">50%</div>
+    <main>
+        <section class="window">
+        <h1 class="window-title">Skills</h1>
+        <div class="paper">
+            <p>HTML 50%</p>
+            <p>CSS 50%</p>
+            <p>JavaScript 10%</p>
+            <p>Java 50%</p>
+            <p>Python 70%</p>
         </div>
-
-        <p>CSS</p>
-        <div class="container">
-            <div class="skills css">50%</div>
-        </div>
-
-      
-
-        <p>JavaScript</p>
-        <div class="container">
-            <div class="skills js">10%</div>
-        </div>
-
-
-        <p>Java</p>
-        <div class="container">
-            <div class="skills java"> 50% </div>
-        </div>
-
-
-        <p>Python</p>
-        <div class="container">
-            <div class="skills py"> 70% </div>
-        </div>
-
-        
-    
+        </section>
+    </main>
 </body>
 </html>

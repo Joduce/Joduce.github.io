@@ -1,38 +1,6 @@
-/* FRONT PAGE ONLY: login screen + tavern, Old School style */
-:root {
-    --yellow: #ffff00;
-    --orange: #ff981f;
-    --cyan: #00ffff;
-    --stone: #494034;
-    --stone-light: #756a58;
-    --stone-dark: #28231b;
-    --paper: #cbb98f;
-    /* tavern.js paints speckled textures into these two */
-    --stone-texture: none;
-    --paper-texture: none;
-    --font: 'Jersey 15', 'Trebuchet MS', sans-serif;
-    --title-font: 'Press Start 2P', monospace;
-}
-
-* { box-sizing: border-box; }
+/* FRONT PAGE ONLY: login screen + tavern. Shared colors, fonts and stone are in theme.css */
 html, body { height: 100%; margin: 0; overflow: hidden; }
-body { background: #000; color: var(--yellow); font: 22px/1.15 var(--font); text-shadow: 1px 1px 0 #000; }
-button { font: inherit; color: inherit; text-shadow: inherit; cursor: pointer; }
-[hidden] { display: none !important; }
-:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
-
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
 #game { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; }
-
-/* Carved stone, used by every panel and button */
-.login-box, .tabs a, .socials a, #chatbox, #gallery, .gallery-buttons button, .title-start {
-    background: var(--stone) var(--stone-texture);
-    background-size: 128px;
-    image-rendering: pixelated;
-    border: 2px solid var(--stone-dark);
-    box-shadow: inset 2px 2px 0 var(--stone-light), inset -2px -2px 0 #352e24;
-}
 
 /* ---------- LOGIN SCREEN ---------- */
 #title-screen {
@@ -67,13 +35,6 @@ body.in-tavern #tavern { visibility: visible; }
 #tavern :is(a, button, #chatbox) { pointer-events: auto; }
 
 .tabs { position: absolute; left: 12px; top: 12px; display: flex; gap: 4px; }
-.tabs a {
-    display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 12px;
-    font-size: 26px; color: var(--orange); text-decoration: none;
-}
-.tabs svg { width: 28px; height: 28px; shape-rendering: crispEdges; }
-.tabs a:hover, .tabs a:focus-visible { color: #fff; background-color: #7a2018; background-blend-mode: overlay; }
-
 #minimap {
     position: absolute; right: 16px; top: 12px; width: 150px; height: 150px;
     border-radius: 50%; border: 5px solid var(--stone); background: #000;
