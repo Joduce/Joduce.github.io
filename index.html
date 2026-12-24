@@ -136,6 +136,19 @@
         <button id="log-out" class="stone" type="button">Log Out</button>
     </div>
 
+    <!-- Right-click menu (filled in by tavern.js) -->
+    <div id="menu" role="menu" aria-label="Choose Option" hidden></div>
+
+    <!-- Opens when you click the ThinkPad, PC, jukebox or bookshelf (filled in by tavern.js) -->
+    <dialog id="item" class="stone" aria-labelledby="item-title">
+        <h2 id="item-title"></h2>
+        <img id="item-picture" src="" alt="">
+        <div id="item-body" class="paper"></div>
+        <div class="gallery-buttons">
+            <button id="close-item" type="button">Close</button>
+        </div>
+    </dialog>
+
     <!-- Opens when you click a painting -->
     <dialog id="gallery" aria-label="Photos">
         <img id="photo" src="" alt="">
@@ -162,6 +175,7 @@
 
     <script src="./vendor/three.min.js"></script>
     <script src="./content.js"></script>
+    <script src="./menus.js"></script>
     <script src="./tavern.js"></script>
 </body>
 </html>

@@ -1,0 +1,37 @@
+# Every 6 hours: ask Steam and Spotify what I've been into, and save the answer
+# in live.json on the "live-data" branch. Setup steps are in LIVE-DATA.md
+name: Live data
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: live-data
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Steam and Spotify
+        id: ask
+        continue-on-error: true
+        run: node .github/scripts/live-data.mjs
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+          STEAM_ID: ${{ secrets.STEAM_ID }}
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
+      - name: Save live.json to the live-data branch
+        run: |
+          test -f live.json || exit 0
+          git checkout --orphan live-data-new
+          git rm -rfq --cached .
+          git add -f live.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Update live data'
+          git push -f origin HEAD:live-data
+      - name: Fail if Steam or Spotify had a problem, so GitHub emails me
+        if: steps.ask.outcome == 'failure'
+        run: exit 1

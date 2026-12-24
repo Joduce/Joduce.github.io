@@ -30,19 +30,35 @@ function showOptions() {
     $('options').hidden = false;
     $('choices').firstChild.focus({ preventScroll: true });
 }
-function say(name) { pages = DIALOGUE[name]; page = 0; showPage(); }
+function say(name) { show(DIALOGUE[name]); }
+function show(newPages) { pages = newPages; page = 0; showPage(); }
 
 $('next').onclick = () => { page++; showPage(); };
-CHOICES.forEach((c) => {
+
+// Goes through a list in random order, without repeats until all have been used
+function shuffler(list) {
+    let left = [];
+    return () => {
+        if (!left.length) left = [...list].sort(() => Math.random() - .5);
+        return left.pop();
+    };
+}
+const nextJoke = shuffler(JOKES);
+function tellJoke() { show([nextJoke()].flat().map((line) => ['Jonathan', line])); }
+
+function addChoice(text, action) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = c.text;
-    b.onclick = () => (c.gallery ? openPhoto(0) : say(c.talk));
+    b.textContent = text;
+    b.onclick = action;
     $('choices').append(b);
-});
+}
+CHOICES.forEach((c) => addChoice(c.text, () => say(c.talk)));
+if (JOKES.length) addChoice('Tell me a joke', tellJoke);
+
 // Press 1, 2, 3 to pick an option, like in game
 addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || $('options').hidden || $('gallery').open) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || $('options').hidden || $('gallery').open || $('item').open) return;
     const b = $('choices').children[e.key - 1];
     if (b) b.click();
 });
@@ -62,6 +78,139 @@ $('prev-photo').onclick = () => openPhoto(photo - 1);
 $('next-photo').onclick = () => openPhoto(photo + 1);
 $('close-photo').onclick = () => $('gallery').close();
 $('gallery').onclick = (e) => { if (e.target === $('gallery')) $('gallery').close(); };
+
+/* ============================================================
+   THINGS YOU CAN CLICK: THINKPAD, PC, JUKEBOX, BOOKSHELF
+   ============================================================ */
+// Makes an element: el('p', 'some text') or el('ul', [li, li, li])
+function el(tag, inside) {
+    const e = document.createElement(tag);
+    e.append(...[inside].flat());
+    return e;
+}
+function link(url, text, allowed) {
+    if (!String(url).startsWith(allowed)) return text;
+    const a = el('a', text);
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    return a;
+}
+function openItem(title, picture, body) {
+    $('item-title').textContent = title;
+    if (picture) $('item-picture').src = `./Images/ui/${picture}.png`; else $('item-picture').removeAttribute('src');
+    $('item-body').replaceChildren(...body);
+    if (!$('item').open) $('item').showModal();
+}
+$('close-item').onclick = () => $('item').close();
+$('item').onclick = (e) => { if (e.target === $('item')) $('item').close(); };
+
+// Steam and Spotify data, downloaded the first time it's needed. Gives {} if it isn't there
+let liveData = null;
+const getLive = () => liveData ||= fetch(LIVE_DATA_URL, { signal: AbortSignal.timeout(5000) })
+    .then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+
+function openThinkPad() {
+    openItem('ThinkPad', 'thinkpad', [el('p', "All I need is a ThinkPad, headphones, and I'm set."), el('p', 'Yes, the little red nub is the best part.')]);
+}
+async function openPC() {
+    const game = el('p', 'No game on currently.');
+    openItem('My PC', 'pc', [el('pre', PC_CODE), el('h3', 'Current game'), game]);
+    const { games = [] } = await getLive();
+    const g = games[0];   // most played in the last 2 weeks
+    if (g) game.replaceChildren(link(g.url, g.name, 'https://store.steampowered.com/'), el('small', ` ${g.hours} hrs in the last 2 weeks`));
+    else if (MY_GAMES.length) game.textContent = MY_GAMES[0];
+}
+async function openJukebox() {
+    const status = el('p', 'Flipping through the records...');
+    openItem('Jukebox', 'jukebox', [status]);
+    const { tracks = [] } = await getLive();
+    if (!status.isConnected) return;   // closed, or something else was opened meanwhile
+    if (tracks.length) {
+        $('item-body').replaceChildren(el('h3', 'What I have on repeat lately'),
+            el('ol', tracks.map((t) => el('li', [link(t.url, t.name, 'https://open.spotify.com/'), ` by ${t.artists}`]))), el('small', 'From Spotify, last 4 weeks'));
+    } else if (MY_MUSIC.length) {
+        $('item-body').replaceChildren(el('h3', 'What I have on repeat lately'), el('ol', MY_MUSIC.map((m) => el('li', `${m.title} by ${m.artist}`))));
+    } else status.textContent = 'No records in here yet. Check back soon!';
+}
+function openBooks() {
+    const shelf = (title, books) => el('section', [el('h3', title), books.length
+        ? el('ul', books.map((b) => el('li', b.author ? [b.title, el('small', ` by ${b.author}`)] : b.title)))
+        : el('p', 'Nothing here yet.')]);
+    const shelves = el('div', [shelf('Reading now', BOOKS.reading), shelf('Finished', BOOKS.read), shelf('Backlog', BOOKS.backlog)]);
+    shelves.className = 'shelves';
+    openItem('Bookshelf', null, [shelves]);
+}
+
+/* ============================================================
+   RIGHT-CLICK MENU (hold your finger down on phones). Text is in menus.js
+   ============================================================ */
+const message = (text) => show([['', text]]);
+const nextShout = shuffler(SHOUTS);
+function talkToJonathan() {
+    say('welcome');
+    if (SHOUTS.length) world.shout(nextShout());
+}
+
+// Options that do more than show a message
+function takeBook() {
+    const all = [...BOOKS.reading, ...BOOKS.read, ...BOOKS.backlog];
+    if (!all.length) return message('You reach for a book, but the shelf is still being stocked.');
+    const b = all[Math.floor(Math.random() * all.length)];
+    message(`You pull out "${b.title}"${b.author ? ` by ${b.author}` : ''}. You put it back carefully.`);
+}
+const SPECIAL = {
+    jonathan: { ...(JOKES.length && { 'Tell-joke': tellJoke }), 'Wave-at': () => world.shout('*waves back*') },
+    bookshelf: { 'Take-book': takeBook },
+    thinkpad: { 'Inspect': openThinkPad },   // the close-up picture
+    pc: { 'Inspect': openPC },               // the code and current game
+};
+
+// All options for one thing: [[verb, what it does], ...]. The first one is also the normal click
+function optionsFor(spot) {
+    const { examine = 'Nothing interesting happens.', extra = {} } = MENUS[spot.menu] || {};
+    const extras = Object.entries(extra).map(([verb, text]) => [verb, () => { const t = [text].flat(); message(t[Math.floor(Math.random() * t.length)]); }]);
+    return [[spot.verb, spot.action], ...Object.entries(SPECIAL[spot.menu] || {}), ...extras, ['Examine', () => message(examine)]];
+}
+function openMenu(x, y, spot) {
+    const title = document.createElement('p');
+    title.textContent = 'Choose Option';
+    const rows = [...(spot ? optionsFor(spot) : []), ['Cancel', () => {}]].map(([verb, action]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('role', 'menuitem');
+        b.append(verb);
+        if (spot && verb !== 'Cancel') { const n = document.createElement('b'); n.textContent = spot.name; n.className = spot.npc ? 'npc' : ''; b.append(' ', n); }
+        b.onclick = () => { closeMenu(); action(); };
+        return b;
+    });
+    $('menu').replaceChildren(title, ...rows);
+    $('menu').hidden = false;
+    // Centered under the cursor like in game, but always fully on screen
+    const w = $('menu').offsetWidth, h = $('menu').offsetHeight;
+    $('menu').style.left = Math.max(4, Math.min(x - w / 2, innerWidth - w - 4)) + 'px';
+    $('menu').style.top = Math.max(4, Math.min(y, innerHeight - h - 4)) + 'px';
+    rows[0].focus({ preventScroll: true });
+}
+// Closes it and gives the keyboard back to the chatbox
+function closeMenu() {
+    if ($('menu').hidden) return;
+    $('menu').hidden = true;
+    ($('options').hidden ? $('next') : $('choices').firstChild).focus({ preventScroll: true });
+}
+$('menu').oncontextmenu = (e) => e.preventDefault();
+addEventListener('pointerdown', (e) => { if (!$('menu').contains(e.target)) closeMenu(); }, true);
+addEventListener('resize', closeMenu);
+addEventListener('pointermove', (e) => {   // closes when the mouse wanders off
+    if ($('menu').hidden || e.pointerType === 'touch') return;
+    const r = $('menu').getBoundingClientRect(), far = 30;
+    if (e.clientX < r.left - far || e.clientX > r.right + far || e.clientY < r.top - far || e.clientY > r.bottom + far) closeMenu();
+});
+$('menu').onkeydown = (e) => {
+    const rows = [...$('menu').querySelectorAll('button')], i = rows.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') rows[(i + 1) % rows.length].focus();
+    else if (e.key === 'ArrowUp') rows[(i - 1 + rows.length) % rows.length].focus();
+    else if (e.key === 'Escape' || e.key === 'Tab') closeMenu();
+    else return;
+    e.preventDefault();
+};
 
 /* ============================================================
    MOVING BETWEEN SCREENS
@@ -84,9 +233,10 @@ async function enterTavern(skipIntro) {
     $('loading').classList.remove('show');
     document.documentElement.classList.remove('skip-login');
     history.replaceState(null, '', '#tavern');   // so Back and refresh return to the tavern
-    say('welcome');
+    say(matchMedia('(pointer: coarse)').matches ? 'howtoTouch' : 'howto');
 }
 function logOut() {
+    closeMenu();
     if (world) world.goOutside();
     history.replaceState(null, '', location.pathname + location.search);   // drops the #tavern
     $('title-screen').hidden = false;
@@ -222,24 +372,9 @@ function buildWorld() {
     inside.add(new THREE.HemisphereLight('#fff4de', '#6d6250', 2));
     const lamp = new THREE.DirectionalLight('#fff0d0', 1.3); lamp.position.set(-5, 9, 6); inside.add(lamp);
 
-    // Mark something as clickable: "verb name". hint = height of a yellow arrow, for the main three
-    // tag = [text, x, y, z] adds a stone button, placed relative to the object
-    const tags = [];
-    function hotspot(obj, verb, name, action, { npc = false, hint = 0, tag = null } = {}) {
-        const spot = { verb, name, action, npc };
-        if (tag) {
-            const b = document.createElement('button');
-            b.type = 'button'; b.className = 'place-tag stone'; b.textContent = tag[0];
-            b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');   // keyboards and screen readers use the tabs and chatbox
-            b.onclick = action; b.spot = spot;
-            $('tavern').prepend(b);
-            tags.push({ b, obj, at: new THREE.Vector3(...tag.slice(1)) });
-        }
-        if (hint) {
-            const a = group(obj, 0, hint, 0);
-            a.rotation.x = -.6; cone(a, .34, .45, '#ffff00', 0, 0, 0, 4).rotation.x = Math.PI; box(a, .16, .5, .16, '#e0c800', 0, .45, 0);
-            animations.push((t) => { a.position.y = hint + Math.abs(Math.sin(t * 3)) * .18; });
-        }
+    // Mark something as clickable: "verb name".
+    function hotspot(obj, verb, name, action, { npc = false, menu } = {}) {
+        const spot = { verb, name, action, npc, menu };
         obj.traverse((o) => { o.userData.spot = spot; });
     }
     const goTo = (url) => () => { location.href = url; };
@@ -269,7 +404,7 @@ function buildWorld() {
     box(hearth, 1.8, 2.1, .2, '#15110d', 0, 1.05, -.4);
     [-.15, .2].forEach((z) => { cyl(hearth, .14, .14, 1.3, DARK_WOOD, 0, .16, z, 6).rotation.z = Math.PI / 2; });
     fire(hearth, 1.4, 1.9, 0, .15, .1).rotation.x = -.35;
-    hotspot(hearth, 'Warm-hands', 'Fireplace', talk('fire'));
+    hotspot(hearth, 'Warm-hands', 'Fireplace', talk('fire'), { menu: 'fireplace' });
 
     // Paintings: your real photos
     PHOTOS.forEach((p, i) => {
@@ -277,8 +412,7 @@ function buildWorld() {
         box(f, 1.14, 1.14, .1, GOLD, 0, 0, 0);
         const t = new THREE.TextureLoader().load(p.tiny); t.colorSpace = THREE.SRGBColorSpace;
         add(f, new THREE.PlaneGeometry(.94, .94), new THREE.MeshBasicMaterial({ map: t }), 0, 0, .06);
-        hotspot(f, 'View', `Painting: ${p.caption}`, () => openPhoto(i),
-            i === 1 ? { tag: ['Paintings', .63, -1.15, 0] } : {});
+        hotspot(f, 'View', `Painting: ${p.caption}`, () => openPhoto(i), { menu: 'painting' });
     });
 
     /* ---------- JONATHAN, the host. Change his looks with these colors ---------- */
@@ -369,10 +503,32 @@ function buildWorld() {
         }
     });
     const mug = (p, x, y, z) => { cyl(p, .13, .13, .28, '#8c8d8e', x, y, z, 7); cyl(p, .12, .12, .05, '#e9dfc0', x, y + .15, z, 7); };
-    [-1.9, -1.45, 1.9].forEach((x) => mug(bar, x, 1.4, 1.1));
+    [-2.4, -2, 2.4].forEach((x) => mug(bar, x, 1.4, 1.1));
     // Candles on the bar, stools in front of it
     const candle = (p, x, y, z) => { cyl(p, .07, .08, .28, '#e9dfc0', x, y, z, 6); cone(p, .06, .18, new THREE.MeshBasicMaterial({ color: '#ffc83a' }), x, y + .24, z, 4); };
-    candle(bar, -.6, 1.4, 1.1); candle(bar, 1, 1.4, 1.1);
+    candle(bar, -1.45, 1.4, 1.1); candle(bar, 1.9, 1.4, 1.1);
+
+    // Invisible box around small things, so they are easy to click
+    const clickArea = (p, w, h, d, y) => add(p, new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }), 0, y, 0);
+    const useText = (menu) => () => show([MENUS[menu].use].flat().map((line) => ['', line]));
+
+    // Cheesy potato casserole, with a scoop missing
+    const casserole = group(bar, -.4, 1.26, 1.1);
+    box(casserole, 1.2, .2, .74, '#35568a', 0, .1, 0); [-1, 1].forEach((s) => box(casserole, .14, .07, .34, '#35568a', s * .66, .15, 0));
+    box(casserole, 1.08, .06, .62, '#f2b632', 0, .2, 0); box(casserole, .3, .07, .26, '#fbe9a8', .37, .2, .17);
+    [[-.4, -.15, '#d98a1c'], [-.1, .12, '#ffd560'], [.14, -.17, '#d98a1c'], [-.36, .16, '#ffd560'], [.4, -.16, '#ffd560'], [-.14, -.12, '#c4741a'], [.08, .2, '#d98a1c']].forEach(([x, z, c]) => box(casserole, .17, .05, .13, c, x, .235, z));
+    [[-.26, .02], [.02, -.02], [.26, -.06], [-.46, .03]].forEach(([x, z]) => box(casserole, .05, .04, .05, '#3f8a3a', x, .26, z));
+    clickArea(casserole, 1.4, .5, .9, .25);
+    hotspot(casserole, 'Taste', 'Cheesy potato casserole', useText('casserole'), { menu: 'casserole' });
+
+    // Diet Coke: silver cans with a red band
+    const cans = group(bar, 1, 1.26, 1.1);
+    [[-.2, -.08], [.2, -.08], [0, .16]].forEach(([x, z]) => {
+        cyl(cans, .13, .13, .4, '#d5d8dc', x, .21, z, 10); cyl(cans, .134, .134, .13, '#c8171e', x, .22, z, 10);
+        cyl(cans, .1, .13, .04, '#a9adb3', x, .43, z, 10); box(cans, .05, .02, .08, '#6d7177', x, .455, z);
+    });
+    clickArea(cans, .75, .6, .6, .28);
+    hotspot(cans, 'Drink', 'Diet Coke', useText('dietcoke'), { menu: 'dietcoke' });
     [-2, -.5, 1].forEach((x) => {
         const s = group(bar, x, 0, 2.35);
         cyl(s, .36, .32, .12, '#745431', 0, .72, 0, 8); cyl(s, .09, .2, .68, DARK_WOOD, 0, .34, 0, 6);
@@ -385,20 +541,157 @@ function buildWorld() {
     barrel(8.4, -.9); barrel(8.4, .2); barrel(-8.4, 4.7); barrel(-7.3, 4.9);
 
     // Tables
-    const table = (x, z) => {
+    const table = (x, z) => {   // gives back the table, so things can go on top (y = 1.06)
         const g = group(inside, x, 0, z);
         for (let i = 0; i < 4; i++) box(g, .48, .12, 1.5, WOODS[i], -.75 + i * .5, 1, 0);
         [-.8, .8].forEach((a) => [-.55, .55].forEach((b) => box(g, .14, .95, .14, DARK_WOOD, a, .47, b)));
         [-1.25, 1.25].forEach((b) => { box(g, 1.8, .1, .42, '#6d4e2c', 0, .55, b); [-.7, .7].forEach((a) => box(g, .12, .52, .3, DARK_WOOD, a, .26, b)); });
-        candle(g, 0, 1.2, 0);
-        mug(g, -.55, 1.2, .3); mug(g, .5, 1.2, -.2);
-        cyl(g, .26, .2, .1, '#7d5c36', .35, 1.1, .4, 8);
+        return g;
     };
-    table(-4, 2.9); table(4, 2.9);
+
+    // Pixel drawings for screens and the keyboard
+    function picture(w, h, draw) {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        draw(c.getContext('2d'));
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+        return t;
+    }
+    // Lines of "code" as little colored bars: [indent, length, color, length, color...]
+    const CODE = [[0, 9, '#c792ea', 14, '#82aaff'], [4, 6, '#f78c6c', 12, '#d6deeb'], [4, 16, '#addb67'], [8, 8, '#82aaff', 9, '#ecc48d'], [8, 18, '#637777'],
+        [4, 4, '#c792ea', 10, '#d6deeb'], [0, 3, '#d6deeb'], [0, 8, '#c792ea', 11, '#82aaff'], [4, 14, '#addb67', 6, '#f78c6c'], [4, 10, '#82aaff'], [0, 3, '#d6deeb']];
+    function drawCode(g, w, h, letters) {
+        g.fillStyle = '#0d1420'; g.fillRect(0, 0, w, h);
+        CODE.forEach(([indent, ...parts], row) => {
+            let x = 4 + indent * 1.5;
+            for (let i = 0; i < parts.length; i += 2) {
+                const n = Math.min(parts[i] * 1.5, letters); letters -= n;
+                g.fillStyle = parts[i + 1]; if (n > 0) g.fillRect(x, 4 + row * 5, n, 3);
+                x += parts[i] * 1.5 + 3;
+            }
+        });
+    }
+
+    // THINKPAD on the left table: black, red nub, red stripes on the buttons
+    const laptopTable = table(-4, 1.9); laptopTable.rotation.y = -Math.PI / 2;   // screen faces the west (left) wall
+    const laptop = group(laptopTable, 0, 1.06, .12);
+    {
+        box(laptop, 1.9, .1, 1.25, '#1b1b1d', 0, .05, 0);
+        const deck = add(laptop, new THREE.PlaneGeometry(1.86, 1.21), new THREE.MeshBasicMaterial({ map: picture(76, 50, (g) => {
+            g.fillStyle = '#29292c'; g.fillRect(0, 0, 76, 50);
+            g.fillStyle = '#0e0e10'; g.fillRect(4, 2, 68, 27);
+            for (let r = 0; r < 5; r++) for (let k = 0; k < 13; k++) { g.fillStyle = r === 4 && k > 3 && k < 9 ? '#4a4a50' : '#3f3f45'; g.fillRect(5 + k * 5 + (r % 2), 3 + r * 5, r === 4 && k > 3 && k < 9 ? 5 : 4, 4); }
+            g.fillStyle = '#37373b'; g.fillRect(24, 31, 28, 4); g.fillStyle = '#1a1a1c'; g.fillRect(33, 31, 1, 4); g.fillRect(42, 31, 1, 4);
+            g.fillStyle = '#e0261c'; g.fillRect(24, 34, 9, 1); g.fillRect(43, 34, 9, 1);
+            g.fillStyle = '#1f1f22'; g.fillRect(24, 36, 28, 12);
+            g.fillStyle = '#c9c9cc'; for (let i = 0; i < 11; i++) g.fillRect(60 + i, 44 - Math.floor(i / 3), 1, 2);
+            g.fillStyle = '#e0261c'; g.fillRect(65, 40, 1, 1);
+        }) }), 0, .102, 0);
+        deck.rotation.x = -Math.PI / 2;
+        // The famous red nub
+        cyl(laptop, .07, .09, .05, '#7d120c', 0, .125, -.22, 8);
+        cyl(laptop, .085, .065, .06, new THREE.MeshBasicMaterial({ color: '#ff2415' }), 0, .17, -.22, 8);
+        const lid = group(laptop, 0, .1, -.62); lid.rotation.x = -.42;
+        box(lid, 1.9, 1.25, .07, '#1b1b1d', 0, .62, 0);
+        add(lid, new THREE.PlaneGeometry(1.66, .96), new THREE.MeshBasicMaterial({ map: picture(80, 46, (g) => {
+            g.fillStyle = '#0b0f0c'; g.fillRect(0, 0, 80, 46);
+            [[4, 22], [4, 40], [4, 31], [4, 12], [4, 48], [4, 26]].forEach(([x, n], i) => { g.fillStyle = i % 3 ? '#9fb3a4' : '#5fe06f'; g.fillRect(x, 4 + i * 6, n, 3); });
+            g.fillStyle = '#5fe06f'; g.fillRect(4, 40, 4, 4);
+        }) }), 0, .66, .037);
+        box(lid, .06, .03, .01, '#5a5a60', 0, 1.19, .04);
+    }
+    hotspot(laptop, 'Use', 'ThinkPad', useText('thinkpad'), { menu: 'thinkpad' });
+
+    // PC AND MONITOR on the right table, typing code
+    const pc = group(table(4, 2.9), 0, 1.06, 0);
+    {
+        const typed = document.createElement('canvas'); typed.width = 96; typed.height = 60;
+        const ctx = typed.getContext('2d'), screen = new THREE.CanvasTexture(typed);
+        screen.colorSpace = THREE.SRGBColorSpace; screen.magFilter = screen.minFilter = THREE.NearestFilter; screen.generateMipmaps = false;
+        const total = CODE.reduce((n, [, ...p]) => n + p.filter((x) => x > 0).reduce((a, b) => a + b * 1.5, 0), 0);
+        let last = -1;
+        animations.push((t) => {
+            const letters = t ? Math.floor((t * 14) % (total + 60)) : total;   // pauses a moment when the code is done
+            if (letters !== last) { last = letters; drawCode(ctx, 96, 60, letters); screen.needsUpdate = true; }
+        });
+        const monitor = group(pc, -.2, 0, -.35);
+        cyl(monitor, .3, .34, .06, '#232326', 0, .03, 0, 8); box(monitor, .12, .4, .1, '#232326', 0, .2, -.06);
+        const panel = group(monitor, 0, .32, 0); panel.rotation.x = -.35;
+        box(panel, 1.75, 1.12, .1, '#18181a', 0, .56, 0);
+        add(panel, new THREE.PlaneGeometry(1.6, .97), new THREE.MeshBasicMaterial({ map: screen }), 0, .57, .055);
+        const tower = group(pc, 1.02, 0, -.2);
+        box(tower, .42, 1.05, .9, '#18181a', 0, .52, 0); box(tower, .3, .9, .02, '#2b2b30', 0, .52, .455);
+        ['#ff3bd0', '#3bd0ff'].forEach((c, i) => {
+            const fan = cyl(tower, .12, .12, .03, new THREE.MeshBasicMaterial({ color: c }), 0, .72 - i * .36, .47, 8); fan.rotation.x = Math.PI / 2;
+            cyl(tower, .07, .07, .04, '#18181a', 0, .72 - i * .36, .475, 8).rotation.x = Math.PI / 2;
+        });
+        box(pc, 1.15, .06, .36, '#26262a', -.25, .03, .42);
+        for (let r = 0; r < 3; r++) box(pc, 1.05, .03, .07, '#4b4b52', -.25, .07, .32 + r * .1);
+        box(pc, .15, .07, .23, '#26262a', .58, .035, .44);
+    }
+    hotspot(pc, 'Use', 'PC', useText('pc'), { menu: 'pc' });
+
+    // JUKEBOX in the front right corner. It doesn't play anything, it just looks cool
+    const jukebox = group(inside, 8.5, 0, 4.6); jukebox.rotation.y = -Math.PI / 2;   // back flat against the east wall, facing Jonathan
+    {
+        const lit = (c) => new THREE.MeshBasicMaterial({ color: c });
+        box(jukebox, 1.6, 1.5, .8, '#4a1c14', 0, .75, 0);
+        cyl(jukebox, .8, .8, .8, '#4a1c14', 0, 1.5, 0, 14).rotation.x = Math.PI / 2;
+        [['#ff8a1f', .74], ['#ffd23a', .64], ['#e8453a', .54], ['#1a1210', .46]].forEach(([c, r], i) => {
+            cyl(jukebox, r, r, .04, lit(c), 0, 1.5, .41 + i * .02, 14).rotation.x = Math.PI / 2;
+            box(jukebox, r * 2, i < 3 ? 1.3 : .3, .04, lit(c), 0, i < 3 ? .85 : 1.35, .41 + i * .02);
+        });
+        const record = group(jukebox, 0, 1.52, .5);
+        cyl(record, .34, .34, .03, '#0c0c0e', 0, 0, 0, 14).rotation.x = Math.PI / 2; cyl(record, .13, .13, .04, lit('#2ec4b6'), 0, 0, .01, 10).rotation.x = Math.PI / 2;
+        box(record, .05, .05, .05, lit('#f4f0e0'), .08, 0, .03);
+        animations.push((t) => { record.rotation.z = -t * 1.5; });
+        box(jukebox, 1.08, .62, .06, '#2a1712', 0, .72, .48);
+        for (let i = 0; i < 5; i++) box(jukebox, .1, .54, .04, GOLD, -.4 + i * .2, .72, .52);
+        for (let i = 0; i < 6; i++) box(jukebox, .12, .1, .05, lit(i % 2 ? '#f4f0e0' : '#e8453a'), -.4 + i * .16, 1.14, .52);
+        box(jukebox, 1.7, .16, .95, '#2a1712', 0, .08, 0);
+    }
+    hotspot(jukebox, 'Look-at', 'Jukebox', openJukebox, { menu: 'jukebox' });
+
+    // MUSIC CORNER under the paintings: trombone on its stand, and a music stand
+    const tripod = (p, x) => {
+        [0, 2.1, 4.2].forEach((turn) => { const leg = group(p, x, 0, 0); leg.rotation.y = turn; box(leg, .06, .06, .5, '#1d1d20', 0, .1, .22).rotation.x = .3; });
+    };
+    const trombone = group(inside, 1.1, 0, -3.3);
+    {
+        const BRASS = '#e3b02e', SHINE = '#f7d667', SILVER = '#d5d8dc';
+        tripod(trombone, .32); cyl(trombone, .04, .04, 1.1, '#1d1d20', .32, .6, 0, 6);
+        const horn = group(trombone, 0, .2, 0); horn.rotation.x = -.25;
+        const tube = (x, from, to, c = BRASS, r = .05) => cyl(horn, r, r, to - from, c, x, (from + to) / 2, 0, 6);
+        tube(-.42, .1, 2.05); tube(-.2, .1, 2.3);                                            // the slide
+        box(horn, .32, .1, .1, SHINE, -.31, .1, 0); box(horn, .22, .06, .06, SILVER, -.31, 1.35, 0); box(horn, .22, .06, .06, SILVER, -.31, 1.75, 0);
+        cyl(horn, .09, .05, .16, SILVER, -.42, 2.12, 0, 8);                                  // mouthpiece
+        box(horn, .62, .1, .1, SHINE, .06, 2.33, 0); tube(.32, 1.2, 2.3);                    // the bend at the top
+        cyl(horn, .06, .14, .3, BRASS, .32, 1.2, 0, 10); cyl(horn, .14, .4, .28, SHINE, .32, .92, 0, 12);   // the bell
+        cyl(horn, .4, .4, .03, BRASS, .32, .77, 0, 12); box(horn, .5, .06, .06, SILVER, .06, 1.6, 0);
+        clickArea(trombone, 1.2, 2.5, .7, 1.25);
+    }
+    hotspot(trombone, 'Play', 'Trombone', useText('trombone'), { menu: 'trombone' });
+
+    const musicStand = group(inside, -.8, 0, -3.3); musicStand.rotation.y = .6;   // turned towards the trombone
+    {
+        tripod(musicStand, 0); cyl(musicStand, .04, .04, 1.4, '#1d1d20', 0, .75, 0, 6);
+        const desk = group(musicStand, 0, 1.5, .05); desk.rotation.x = -.6;
+        box(desk, 1.35, .9, .05, '#1d1d20', 0, 0, 0); box(desk, 1.35, .06, .16, '#2b2b30', 0, -.44, .07);
+        const sheet = picture(26, 34, (g) => {
+            g.fillStyle = '#f4efdf'; g.fillRect(0, 0, 26, 34);
+            for (let row = 0; row < 3; row++) {
+                g.fillStyle = '#b3ab97'; for (let l = 0; l < 4; l++) g.fillRect(2, 4 + row * 10 + l * 2, 22, 1);
+                g.fillStyle = '#17130d'; [4, 9, 14, 20].forEach((x, i) => { const y = 5 + row * 10 + (i * 5 + row * 3) % 6; g.fillRect(x, y, 3, 2); g.fillRect(x + 2, y - 4, 1, 4); });
+            }
+        });
+        [-.31, .31].forEach((x) => { add(desk, new THREE.PlaneGeometry(.58, .78), new THREE.MeshBasicMaterial({ map: sheet }), x, .01, .035).rotation.z = x * -.08; });
+        clickArea(musicStand, 1.4, 2, .7, 1);
+    }
+    hotspot(musicStand, 'Read', 'Sheet music', useText('sheetmusic'), { menu: 'sheetmusic' });
 
     // Jonathan stands on the rug, in a pool of warm light
     const me = buildJonathan(0, 1.5);
-    hotspot(me, 'Talk-to', 'Jonathan', talk('welcome'), { npc: true });
+    hotspot(me, 'Talk-to', 'Jonathan', talkToJonathan, { npc: true, menu: 'jonathan' });
     const shadow = add(inside, new THREE.CircleGeometry(.95, 10), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .35 }), 0, .07, 1.5);
     shadow.rotation.x = -Math.PI / 2; shadow.scale.y = .7;
     const spot = new THREE.SpotLight('#ffd9a0', 90, 0, .5, .8); spot.position.set(0, 9, 5); spot.target.position.set(0, 0, 1.2);
@@ -407,7 +700,7 @@ function buildWorld() {
     animations.push((t) => { glow.intensity = 7 + Math.sin(t * 9) * .7 + Math.sin(t * 23) * .4; });
 
     // PROJECTS: quest board
-    const board = group(inside, -7.2, 0, .5);
+    const board = group(inside, -8.5, 0, .9); board.rotation.y = Math.PI / 2;   // back against the west wall, facing Jonathan
     [-1, 1].forEach((x) => box(board, .18, 2.1, .18, DARK_WOOD, x, 1.05, 0));
     const face = group(board, 0, 1.4, .05); face.rotation.x = -.45;
     box(face, 2.3, 1.5, .14, DARK_WOOD, 0, 0, 0); box(face, 2, 1.2, .16, '#8f7142', 0, 0, .02);
@@ -415,17 +708,17 @@ function buildWorld() {
         const n = box(face, .46, .42, .02, ['#e0d3a8', '#cbb98f'][i % 2], x, y, .12); n.rotation.z = r;
         box(face, .28, .04, .02, '#5b4a33', x, y, .135); box(face, .07, .07, .04, '#a3231a', x, y + .17, .14);
     });
-    hotspot(board, 'Read', 'Quest board (Projects)', goTo('./projects.html'), { hint: 2.6, tag: ['Projects', 0, 0, .9] });
+    hotspot(board, 'Read', 'Quest board (Projects)', goTo('./projects.html'), { menu: 'board' });
 
     // SKILLS: weapon rack
-    const rack = group(inside, 7.3, 0, 1.6);
+    const rack = group(inside, 8.5, 0, 2.15); rack.rotation.y = -Math.PI / 2;   // back against the east wall, facing Jonathan
     box(rack, 2.7, .3, .8, DARK_WOOD, 0, .15, 0); box(rack, 2.7, .16, .16, '#6d4e2c', 0, 1.2, -.2);
     [-1.25, 1.25].forEach((x) => box(rack, .18, 1.4, .18, DARK_WOOD, x, .7, -.2));
     const tool = (x) => { const g = group(rack, x, .3, .1); g.rotation.x = -.3; return g; };
     const sword = tool(-.8); box(sword, .18, 1.4, .06, '#3f8f86', 0, 1.1, 0); box(sword, .56, .12, .14, GOLD, 0, .42, 0); box(sword, .11, .4, .12, '#2c2117', 0, .2, 0);
     const shield = tool(0); cyl(shield, .55, .55, .12, '#35568a', 0, .75, 0, 8).rotation.x = Math.PI / 2; box(shield, .14, .8, .06, GOLD, 0, .75, .09); box(shield, .8, .14, .06, GOLD, 0, .75, .09);
     const axe = tool(.8); cyl(axe, .06, .06, 1.8, '#6d4e2c', 0, .9, 0, 5); box(axe, .62, .5, .08, '#8f2c22', 0, 1.5, 0);
-    hotspot(rack, 'Inspect', 'Weapon rack (Skills)', goTo('./skills.html'), { hint: 2.6, tag: ['Skills', 0, 0, 1.1] });
+    hotspot(rack, 'Inspect', 'Weapon rack (Skills)', goTo('./skills.html'), { menu: 'rack' });
 
     // BLOG: journal on a stand, with a bookshelf behind it
     const shelf = group(inside, -8, 0, -5.05);
@@ -434,13 +727,14 @@ function buildWorld() {
         box(shelf, 1.45, .65, .1, '#1d140a', 0, y, .33);
         for (let i = 0; i < 6; i++) box(shelf, .17, rand(.4, .58), .2, pick(['#7a2018', '#35568a', '#3d6b3a', '#a08a3a']), -.55 + i * .22, y - .05, .4);
     });
-    const lectern = group(inside, -7.6, 0, -2.5);
+    hotspot(shelf, 'Search', 'Bookshelf', openBooks, { menu: 'bookshelf' });
+    const lectern = group(inside, -7.1, 0, -2.2); lectern.rotation.y = .5;   // turned a little towards Jonathan
     cyl(lectern, .16, .4, 1.1, DARK_WOOD, 0, .55, 0, 6);
     const book = group(lectern, 0, 1.25, 0); book.rotation.x = .5;
     box(book, 1.4, .1, .95, '#7a2018', 0, 0, 0);
     [-1, 1].forEach((s) => { const pg = box(book, .62, .1, .82, '#e0d3a8', s * .32, .1, 0); pg.rotation.z = s * .12;
         [-.2, 0, .2].forEach((z) => box(pg, .4, .02, .05, '#5b4a33', 0, .055, z)); });
-    hotspot(lectern, 'Read', 'Journal (Blog)', goTo('./blog.html'), { hint: 2.1, tag: ['Blog', 1.5, .5, .2] });
+    hotspot(lectern, 'Read', 'Journal (Blog)', goTo('./blog.html'), { menu: 'journal' });
 
     /* ============================================================
        CHATHEADS AND MINIMAP (photographed once, at the start)
@@ -472,7 +766,7 @@ function buildWorld() {
             m.fillStyle = '#000'; m.fillRect(x - 1, y - 1, 5, 5); m.fillStyle = c; m.fillRect(x - 1, y - 1, 4, 4);
         };
         dot(me, '#ffffff');
-        [board, rack, lectern].forEach((o) => dot(o, '#ff2010'));
+        [board, rack, lectern, shelf, laptop, pc, jukebox].forEach((o) => dot(o, '#ff2010'));
     }
 
     /* ============================================================
@@ -495,18 +789,36 @@ function buildWorld() {
         $('hover-text').textContent = '';
         if (spot) {
             const b = document.createElement('b'); b.textContent = spot.name; b.className = spot.npc ? 'npc' : '';
-            $('hover-text').append(spot.verb + ' ', b);
+            const more = optionsFor(spot).length - 1;
+            $('hover-text').append(spot.verb + ' ', b, ` / ${more} more option${more === 1 ? '' : 's'}`);
         }
     }
     const maxPan = () => (renderer ? Math.max(0, 5 * (1.5 - aspect)) : 0);   // narrow screens can drag sideways
     addEventListener('pointermove', (e) => {
         if (drag) panX = THREE.MathUtils.clamp(drag.pan - (e.clientX - drag.x) * .025, -maxPan(), maxPan());
-        if (e.target === $('game')) point(e); else setHover(e.target.spot || null);
+        if (e.target === $('game')) point(e); else setHover(null);
     });
-    $('game').addEventListener('pointerdown', (e) => { drag = { x: e.clientX, pan: panX }; point(e); });
+    // Right click, or hold your finger still for half a second
+    let holding = null, held = false, touching = false;
+    $('game').addEventListener('pointerdown', (e) => {
+        held = false; touching = e.pointerType === 'touch';
+        if (e.button) return;
+        drag = { x: e.clientX, pan: panX }; point(e);
+        if (touching) holding = setTimeout(() => { held = true; drag = null; openMenu(e.clientX, e.clientY, hovered); }, 500);
+    });
+    addEventListener('pointermove', (e) => { if (drag && Math.abs(e.clientX - drag.x) > 8) clearTimeout(holding); });
+    ['pointerup', 'pointercancel'].forEach((name) => addEventListener(name, () => clearTimeout(holding)));
+    $('game').addEventListener('contextmenu', (e) => {
+        if (!isInside) return;
+        e.preventDefault();
+        if (touching) return;   // the finger hold above takes care of phones
+        point(e);
+        openMenu(e.clientX, e.clientY, hovered);
+    });
     addEventListener('pointerup', () => { setTimeout(() => { drag = null; }); });
     addEventListener('pointercancel', () => { drag = null; });
     $('game').addEventListener('click', (e) => {
+        if (held) { held = false; return; }   // that was a long press
         if (!isInside || (drag && Math.abs(e.clientX - drag.x) > 8)) return;   // that was a drag
         point(e);
         const x = document.createElement('i');
@@ -533,24 +845,9 @@ function buildWorld() {
         camera.lookAt(panX, 0, .9);
     }
 
-    // Keep the stone buttons stuck to their objects
-    function placeTags() {
-        for (const { b, obj, at } of tags) {
-            obj.localToWorld(v.copy(at)).project(camera);
-            b.style.transform = `translate(${Math.round((v.x + 1) / 2 * innerWidth)}px, ${Math.round((1 - v.y) / 2 * innerHeight)}px) translate(-50%, -50%)`;
-        }
-    }
-
     // Yellow text over someone's head
-    let shout = null, nextShout = 0;
+    let shout = null;
     function updateShout(now) {
-        if (now > nextShout) {
-            const names = Object.keys(SHOUTS).filter((n) => npcs[n]);
-            const name = names[Math.floor(Math.random() * names.length)], lines = SHOUTS[name];
-            shout = { npc: npcs[name], until: now + 3 };
-            $('shout').textContent = lines[Math.floor(Math.random() * lines.length)];
-            nextShout = now + 6;
-        }
         if (shout && now > shout.until) { shout = null; $('shout').textContent = ''; }
         if (shout) {
             shout.npc.g.getWorldPosition(v); v.y += shout.npc.height; v.project(camera);
@@ -566,13 +863,16 @@ function buildWorld() {
         placeCamera();
         if (renderer) renderer.render(inside, camera);
         else { camera.updateMatrixWorld(); inside.updateMatrixWorld(); }   // drawing normally does this; clicking needs it
-        placeTags();
         updateShout(now);
     }
     frame();
 
     return {
-        goInside() { isInside = true; nextShout = performance.now() / 1000 + 2; },
+        shout(text) {
+            shout = { npc: npcs.Jonathan, until: performance.now() / 1000 + SHOUT_FOR };
+            $('shout').textContent = text;
+        },
+        goInside() { isInside = true; },
         goOutside() { isInside = false; setHover(null); shout = null; $('shout').textContent = ''; },
     };
 }

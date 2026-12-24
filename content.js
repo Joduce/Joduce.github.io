@@ -4,19 +4,36 @@
 
 // Each line is one chatbox page: [who is talking, what they say]. Keep them short!
 const DIALOGUE = {
+    // Shown when you walk in: how everything works
+    howto: [
+        ["", "Welcome to the tavern! Left-click things in the room to interact with them."],
+        ["", "Right-click for more options, like Examine. The top left corner names whatever you point at."],
+        ["", "Click Jonathan to talk, or use the tabs up top for Projects, Skills and Blog."],
+    ],
+    // Same, for phones and tablets
+    howtoTouch: [
+        ["", "Welcome to the tavern! Tap things in the room to interact with them."],
+        ["", "Hold your finger on something for more options. Drag sideways to look around the room."],
+        ["", "Tap Jonathan to talk, or use the tabs up top for Projects, Skills and Blog."],
+    ],
+    // When someone talks to you
     welcome: [
         ["Jonathan", "Hey there, welcome to my tavern! Come in and warm yourself by the fire."],
-        ["Jonathan", "Have a look around, ask me something, or use the tabs up top."],
+        ["Jonathan", "What would you like to know?"],
     ],
     who: [
         ["Jonathan", "Hey, my name is Jonathan, and I'm a Computer Science student at UCF."],
-        ["Jonathan", "I'm passionate about learning new software, languages, anything you can name."],
-        ["Jonathan", "All I need is a ThinkPad, headphones, and I'm set."],
+        ["Jonathan", "I'm passionate about learning new software, languages, tools, the list goes on"],
+        ["Jonathan", "All I need is a ThinkPad, airpods, and I'm set."],
     ],
     why: [
         ["Jonathan", "I love learning. It's what gets me out of bed every day, and it's why I chose this field."],
         ["Jonathan", "There are millions of problems waiting to be solved, from websites that load too slowly to back ends that can't keep up."],
         ["Jonathan", "I want to be the person who fixes them, and make a real impact, one problem at a time."],
+    ],
+    project: [
+        ["Jonathan", "Highkey, just this portfolio. For now."],
+        ["Jonathan", "You're standing in it! I'm building it with HTML, CSS, JavaScript and Three.js."],
     ],
     fire: [["", "You warm your hands by the fire. You feel a little better."]],
 };
@@ -25,13 +42,60 @@ const DIALOGUE = {
 const CHOICES = [
     { text: "Who are you?", talk: "who" },
     { text: "Why do you code?", talk: "why" },
-    { text: "Can I see the paintings?", gallery: true },
+    { text: "What's your current project?", talk: "project" },
 ];
 
-// Yellow text that pops up over people's heads
-const SHOUTS = {
-    Jonathan: ["Welcome!", "Make yourself at home!", "Nice to see you!"],
+// YOUR JOKES. A "Tell me a joke" option shows up in the menu once there is at least one.
+// One-liner:            "The whole joke.",
+// Setup and punchline:  ["The setup...", "The punchline!"],
+const JOKES = [
+
+];
+
+// Yellow text over your head. One shows up each time someone talks to you. Add as many as you like.
+const SHOUTS = [
+    "Welcome!",
+    "Click around!",
+    "Make yourself at home!",
+    "Try the jukebox!",
+    "There's more to find in here!",
+    "Nice to see you!",
+    "My favorite movie is The Amazing Spider-Man. Andrew Garfield my goat."
+];
+const SHOUT_FOR = 4;      // seconds it stays up
+
+// THE BOOKSHELF. One line per book, for example:
+//     { title: "Book title", author: "Author" },
+const BOOKS = {
+    reading: [
+
+    ],
+    read: [
+
+    ],
+    backlog: [
+
+    ],
 };
+
+// THE JUKEBOX AND THE PC show live Spotify and Steam data once that is set up (see LIVE-DATA.md).
+// Until then, or if it ever breaks, they show these lists instead:
+//     { title: "Song", artist: "Artist" },
+const MY_MUSIC = [
+
+];
+//     "Game name",
+const MY_GAMES = [
+
+];
+const LIVE_DATA_URL = "https://raw.githubusercontent.com/Joduce/Joduce.github.io/live-data/live.json";
+
+// The code on the PC's screen
+const PC_CODE = `while (awake) {
+    learn();
+    build();
+    if (stuck) takeABreak();
+}`;
 
 // tiny = 64x64 version that hangs on the tavern wall (built in so it works offline)
 const PHOTOS = [
