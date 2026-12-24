@@ -8,7 +8,12 @@ body.at-title { background: #3a3730; }
 body.at-title #game { visibility: hidden; }
 /* No 3D in this browser: show a still picture of the room */
 body.no-3d #game { background: url('./Images/ui/tavern.png') center / auto 100% no-repeat; }
-@media (max-aspect-ratio: 2/3) { body.no-3d #game { background: url('./Images/ui/tavern-phone.png') center / 100% auto no-repeat; } }
+body.no-3d.in-vault #game { background-image: url('./Images/ui/vault.png'); }
+@media (max-aspect-ratio: 2/3) {
+    body.no-3d #game { background: url('./Images/ui/tavern-phone.png') center / 100% auto no-repeat; }
+    body.no-3d.in-vault #game { background-image: url('./Images/ui/vault-phone.png'); }
+}
+body.in-vault #minimap { visibility: hidden; }   /* the vault is not on any map */
 #title-scene { position: fixed; inset: 0; overflow: hidden; shape-rendering: crispEdges; }
 #title-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #title-scene .wall { left: 50%; width: 177.78vh; margin-left: -88.89vh; }
@@ -136,6 +141,7 @@ body.in-tavern #tavern { visibility: visible; }
 #next:hover { color: #fff; }
 #next:focus-visible { outline: none; }
 
+#options { display: flex; flex-direction: column; justify-content: center; }
 #options p { margin: 0 0 6px; color: #800000; }
 /* Four or more options: two columns */
 #choices:has(:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
@@ -183,7 +189,12 @@ body.in-tavern #tavern { visibility: visible; }
 #item-body ol, #item-body ul { margin: 0; padding-left: 26px; }
 #item-body li { padding: 3px 0; }
 #item-body small { font-size: 18px; color: #4a3d28; }
-#item-body pre { margin: 0 0 14px; padding: 12px 16px; overflow-x: auto; color: #7dff8a; background: #10141a; font: 22px/1.35 var(--font); }
+/* The PC's command line */
+.terminal { margin-bottom: 14px; padding: 12px 16px; color: #7dff8a; background: #10141a; }
+.terminal pre { max-height: 230px; margin: 0; overflow: auto; font: 22px/1.35 var(--font); white-space: pre-wrap; overflow-wrap: anywhere; }
+.terminal label { display: flex; gap: 10px; margin-top: 6px; }
+.terminal input { flex: 1; min-width: 0; padding: 2px 0; color: #fff; background: none; border: 0; border-bottom: 2px solid #3c6b45; font: 22px var(--font); caret-color: #7dff8a; }
+.terminal input:focus { outline: none; border-color: #7dff8a; }
 .shelves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 
 /* ---------- LOADING ---------- */
@@ -192,6 +203,7 @@ body.in-tavern #tavern { visibility: visible; }
 #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 #loading > div { display: none; width: min(420px, 100vw - 24px); padding: 20px 24px 24px; text-align: center; color: #fff; font-size: 26px; }
 #loading.show > div { display: block; }
+#loading.dark { background: #000; }
 #loading p { margin: 0 0 14px; }
 @media (max-aspect-ratio: 6/5) { #loading { padding-bottom: 40vh; } }   /* phones: keep it above the fires */
 .bar { height: 30px; padding: 4px; background: #17130d; border: 2px solid #c79a2e; }

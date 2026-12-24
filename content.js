@@ -35,6 +35,17 @@ const DIALOGUE = {
         ["Jonathan", "Highkey, just this portfolio. For now."],
         ["Jonathan", "You're standing in it! I'm building it with HTML, CSS, JavaScript and Three.js."],
     ],
+    // THE SECRET VAULT (type the riddle's answer into the PC to get in)
+    vault: [
+        ["", "The floor slides open and you tumble into a hidden vault. You found the secret!"],
+        ["", "Look around, open the chest, and take the ladder when you want to go back up."],
+    ],
+    treasure: [
+        ["", "The chest creaks open..."],
+        ["", "You found: 1 x Bragging Rights. Very few adventurers ever make it down here."],
+        ["", "Tell Jonathan you spoke the snake's tongue. That's how a real adventurer says hello."],
+    ],
+    snake: [["Python", "Ssso, you ssspeak my language. The treasure is yoursss."]],
     fire: [["", "You warm your hands by the fire. You feel a little better."]],
 };
 
@@ -81,6 +92,9 @@ const BOOKS = {
 
     ],
 };
+
+// The photo in the vault's picture frame. Empty = a heart is shown instead
+const GIRLFRIEND_PHOTO = "";
 
 // THE JUKEBOX AND THE PC show live Spotify and Steam data once that is set up (see LIVE-DATA.md).
 // Until then, or if it ever breaks, they show these lists instead:

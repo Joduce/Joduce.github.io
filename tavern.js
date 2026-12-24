@@ -40,6 +40,12 @@ function knowsHowTo(now) {
 function showOptions() {
     $('speech').hidden = true;
     $('options').hidden = false;
+    $('choices').replaceChildren();
+    if (inVault) addChoice('Climb back up to the tavern', leaveVault);
+    else {
+        CHOICES.forEach((c) => addChoice(c.text, () => say(c.talk)));
+        if (JOKES.length) addChoice('Tell me a joke', tellJoke);
+    }
     $('choices').firstChild.focus({ preventScroll: true });
 }
 function say(name) { show(DIALOGUE[name]); }
@@ -65,8 +71,6 @@ function addChoice(text, action) {
     b.onclick = action;
     $('choices').append(b);
 }
-CHOICES.forEach((c) => addChoice(c.text, () => say(c.talk)));
-if (JOKES.length) addChoice('Tell me a joke', tellJoke);
 
 // Press 1, 2, 3 to pick an option, like in game
 addEventListener('keydown', (e) => {
@@ -123,9 +127,44 @@ const getLive = () => liveData ||= fetch(LIVE_DATA_URL, { signal: AbortSignal.ti
 function openThinkPad() {
     openItem('ThinkPad', 'thinkpad', [el('p', "All I need is a ThinkPad, headphones, and I'm set."), el('p', 'Yes, the little red nub is the best part.')]);
 }
+// The PC's command line. The right Python greeting opens the secret vault
+function terminal() {
+    const screen = el('pre', PC_CODE), input = el('input', []), form = el('form', []);
+    Object.assign(input, { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, maxLength: 80, enterKeyHint: 'go' });
+    input.setAttribute('autocorrect', 'off');
+    input.setAttribute('aria-label', 'Type a command');
+    screen.setAttribute('aria-live', 'polite');
+    form.className = 'terminal';
+    form.append(screen, el('label', ['>>>', input]));
+    form.onsubmit = (e) => {
+        e.preventDefault();
+        const typed = input.value.trim();
+        if (!typed || input.disabled) return;
+        const [answer, correct] = runCommand(typed);
+        screen.append(`\n>>> ${typed}\n${answer}`);
+        screen.scrollTop = screen.scrollHeight;
+        input.value = '';
+        if (correct) { input.disabled = true; setTimeout(enterVault, calm ? 600 : 1600); }
+    };
+    return form;
+}
+// Nothing typed here is ever really run, it's only compared
+function runCommand(typed) {
+    const t = typed.toLowerCase().replace(/[\u201c\u201d\u201e]/g, '"').replace(/[\u2018\u2019]/g, "'");   // phones type curly quotes
+    const hello = `(["'])\\s*hello,?\\s*world\\s*[!.]*\\s*\\1`;
+    if (new RegExp(`^print\\s*\\(\\s*${hello}\\s*\\)\\s*;?$`).test(t)) return ['hello world\n\nSomething rumbles under the floor...', true];
+    if (new RegExp(`^print\\s+${hello}$`).test(t)) return ['An older snake spoke like that. The new one wants (parentheses).'];
+    if (/^print\b.*hello/.test(t)) return ['SyntaxError: so close! Check your quotes and (parentheses).'];
+    if (/console\.log|system\.out|printf|cout|echo|puts/.test(t)) return ["That's a fine language, but no snake speaks it."];
+    if (/hello|world|\bhi\b/.test(t)) return ["A nice greeting, but not in the snake's tongue."];
+    if (/^(help|\?|ls|dir)$/.test(t)) return ['No help here. Maybe someone in the tavern left a clue.'];
+    return ['Nothing happens.'];
+}
+
 async function openPC() {
     const game = el('p', 'No game on currently.');
-    openItem('My PC', 'pc', [el('pre', PC_CODE), el('h3', 'Current game'), game]);
+    openItem('My PC', 'pc', [terminal(), el('h3', 'Current game'), game]);
+    $('item').querySelector('input').focus();
     const { games = [] } = await getLive();
     const g = games[0];   // most played in the last 2 weeks
     if (g) game.replaceChildren(link(g.url, g.name, 'https://store.steampowered.com/'), el('small', ` ${g.hours} hrs in the last 2 weeks`));
@@ -173,7 +212,7 @@ const SPECIAL = {
     jonathan: { ...(JOKES.length && { 'Tell-joke': tellJoke }), 'Wave-at': () => world.shout('*waves back*') },
     bookshelf: { 'Take-book': takeBook },
     thinkpad: { 'Inspect': openThinkPad },   // the close-up picture
-    pc: { 'Inspect': openPC },               // the code and current game
+    pc: { 'Type-on': openPC },               // the command line and current game
 };
 
 // All options for one thing: [[verb, what it does], ...]. The first one is also the normal click
@@ -230,6 +269,32 @@ $('menu').onkeydown = (e) => {
 let world = null;       // the 3D stuff; stays null if WebGL isn't available
 let entering = false;
 
+// The secret vault under the tavern
+let inVault = false;
+async function loadingScreen() {
+    $('loading').classList.add('show', 'dark');
+    await new Promise((done) => setTimeout(done, LOADING_TIME));
+    $('loading').classList.remove('show', 'dark');
+}
+async function enterVault() {
+    if (inVault || !$('item').open) return;   // they closed the PC in the meantime
+    $('item').close();
+    await loadingScreen();
+    if (!document.body.classList.contains('in-tavern')) return;   // logged out meanwhile
+    setVault(true);
+    say('vault');
+}
+async function leaveVault() {
+    await loadingScreen();
+    setVault(false);
+    if (document.body.classList.contains('in-tavern')) showOptions();
+}
+function setVault(yes) {
+    inVault = yes;
+    document.body.classList.toggle('in-vault', yes);
+    if (world) world.goToRoom(yes ? 'vault' : 'tavern');
+}
+
 async function enterTavern(skipIntro) {
     if (entering) return;
     entering = true;
@@ -250,6 +315,7 @@ async function enterTavern(skipIntro) {
 }
 function logOut() {
     closeMenu();
+    setVault(false);
     if (world) world.goOutside();
     history.replaceState(null, '', location.pathname + location.search);   // drops the #tavern
     $('title-screen').hidden = false;
@@ -750,6 +816,151 @@ function buildWorld() {
     hotspot(lectern, 'Read', 'Journal (Blog)', goTo('./blog.html'), { menu: 'journal' });
 
     /* ============================================================
+       SECRET VAULT, same size as the tavern so the camera fits
+       ============================================================ */
+    const vault = new THREE.Scene();
+    vault.background = new THREE.Color('#000000');
+    vault.add(new THREE.HemisphereLight('#c9c4ff', '#4a3a2c', 1.5));
+    const vaultLamp = new THREE.DirectionalLight('#ffe2b0', 1.1); vaultLamp.position.set(-3, 9, 6); vault.add(vaultLamp);
+    {
+        const SLABS = ['#4d4a54', '#46434d', '#54515c', '#403d47'];
+        for (let x = -9; x < 9; x += 1.5) for (let z = -5.5; z < 5.5; z += 1.375) box(vault, 1.46, .1, 1.335, pick(SLABS), x + .75, -.05, z + .69);
+        stoneWall(vault, -9.4, 9.4, 5, -5.8, .5, 1.2, .7);
+        [-1, 1].forEach((s) => {
+            const side = group(vault, s * 9.25, 0, 0); side.rotation.y = Math.PI / 2; stoneWall(side, -5.8, 5.8, 3, 0, .4, 1.2, .7);
+            stoneWall(group(vault, 0, 0, 5.9), -9.4, 9.4, 1, 0, .4, 1.2, .6);
+            // Torches on the back wall
+            const torch = group(vault, s * 3.4, 1.7, -5.3);
+            cyl(torch, .12, .06, .7, DARK_WOOD, 0, 0, .1, 6); cyl(torch, .18, .13, .16, IRON, 0, .4, .1, 6);
+            fire(torch, .75, 1.05, 0, .45, .1).rotation.x = -.35;
+            const l = new THREE.PointLight('#ff9a45', 9, 9, 1); l.position.set(s * 3.4, 2.6, -4); vault.add(l);
+        });
+        box(vault, 6.4, .03, 4, '#3b1f52', 0, .02, .2); box(vault, 6, .04, 3.6, GOLD, 0, .025, .2); box(vault, 5.8, .05, 3.4, '#4d2a6b', 0, .03, .2);
+        const shine = new THREE.PointLight('#ffd75e', 10, 7, 1); shine.position.set(0, 2.6, 1); vault.add(shine);
+
+        // Treasure chest, lid open
+        const chest = group(vault, 0, 0, -.2);
+        box(chest, 2.3, 1, 1.4, '#6d4424', 0, .5, 0); [-.95, 0, .95].forEach((x) => box(chest, .18, 1.04, 1.44, GOLD, x, .5, 0));
+        box(chest, 2.1, .1, 1.2, '#ffd23a', 0, 1, 0);
+        for (let i = 0; i < 26; i++) cyl(chest, .13, .13, .05, pick(['#ffd23a', '#e0a92c', '#fff0a0']), rand(-.9, .9), rand(1.05, 1.22), rand(-.45, .5), 8).rotation.set(rand(-.5, .5), 0, rand(-.5, .5));
+        [[-.5, '#d2342a'], [.15, '#35b06a'], [.62, '#4a8fe0']].forEach(([x, c], i) => { add(chest, new THREE.OctahedronGeometry(.17), c, x, 1.28, .1 + i * .1); });
+        const lid = group(chest, 0, 1, -.7); lid.rotation.x = -1.15;
+        const curve = cyl(lid, .7, .7, 2.3, '#7a4d29', 0, 0, .7, 10); curve.rotation.z = Math.PI / 2; curve.scale.x = .55;
+        [-.95, 0, .95].forEach((x) => { const b = cyl(lid, .72, .72, .18, GOLD, x, 0, .7, 10); b.rotation.z = Math.PI / 2; b.scale.x = .55; });
+        hotspot(chest, 'Open', 'Treasure chest', talk('treasure'), { menu: 'chest' });
+
+        // Piles of gold
+        [[-7.3, -3.6, 1.5], [7.3, -3.7, 1.4], [-7.5, 1.2, 1.1], [7.4, 2, 1]].forEach(([x, z, size]) => {
+            const pile = group(vault, x, 0, z);
+            cone(pile, size, size * .8, '#d9a21f', 0, size * .4, 0, 9);
+            for (let i = 0; i < 34; i++) {
+                const a = rand(0, 6.28), r = rand(.05, 1), up = (1 - r) * size * .8;
+                cyl(pile, .15, .15, .05, pick(['#ffd23a', '#e0a92c', '#fff0a0', '#c98f1a']), Math.cos(a) * r * size, up + .06, Math.sin(a) * r * size, 8).rotation.set(rand(-.7, .7), 0, rand(-.7, .7));
+            }
+            hotspot(pile, 'Take', 'Gold coins', useText('gold'), { menu: 'gold' });
+        });
+
+        // The Sacred Nub
+        const nub = group(vault, 2.3, 0, 3.4); nub.scale.setScalar(.85);
+        cyl(nub, .95, 1.1, .3, '#736d7c', 0, .15, 0, 8); cyl(nub, .6, .75, .9, '#625d6b', 0, .7, 0, 8); cyl(nub, .85, .7, .18, GOLD, 0, 1.2, 0, 8);
+        const top = group(nub, 0, 1.3, 0);
+        cyl(top, .34, .44, .35, '#7d120c', 0, .15, 0, 10); cyl(top, .56, .44, .3, new THREE.MeshBasicMaterial({ color: '#ff2415' }), 0, .45, 0, 10); cyl(top, .4, .56, .1, new THREE.MeshBasicMaterial({ color: '#ff5a48' }), 0, .64, 0, 10);
+        animations.push((t) => { top.position.y = 1.42 + Math.sin(t * 1.6) * .08; top.rotation.y = t * .6; });
+        hotspot(nub, 'Touch', 'Sacred Nub', useText('nub'), { menu: 'nub' });
+
+        // The python guarding it all
+        const snake = group(vault, -2.2, 0, 3.4); snake.rotation.y = .3;
+        [[.8, .2, '#3f8a3a'], [.62, .52, '#4c9c45'], [.42, .82, '#3f8a3a']].forEach(([r, y, c]) => { add(snake, new THREE.TorusGeometry(r, .22, 6, 12), c, 0, y, 0).rotation.x = Math.PI / 2; });
+        const neck = group(snake, 0, .9, .15);
+        cyl(neck, .17, .21, .9, '#4c9c45', 0, .4, 0, 7); box(neck, .2, .8, .06, '#e3d27a', 0, .4, .17);
+        const snout = group(neck, 0, .95, .12);
+        box(snout, .5, .32, .62, '#4c9c45', 0, 0, .1); box(snout, .44, .08, .56, '#e3d27a', 0, -.18, .12);
+        [-.17, .17].forEach((x) => { box(snout, .13, .14, .14, '#ffe14a', x, .17, .2); box(snout, .05, .12, .03, '#111111', x, .17, .28); });
+        const tongue = group(snout, 0, -.06, .42); box(tongue, .05, .03, .3, '#e0261c', 0, 0, .12); [-1, 1].forEach((s) => { box(tongue, .04, .03, .14, '#e0261c', s * .05, 0, .3).rotation.y = s * .5; });
+        animations.push((t) => { neck.rotation.set(-.12, Math.sin(t * .7) * .3, Math.sin(t * 1.1) * .1); tongue.scale.z = t % 2.4 < .4 ? 1 : .2; });
+        if (calm || !renderer) neck.rotation.x = -.12;
+        hotspot(snake, 'Talk-to', 'Python', talk('snake'), { npc: true, menu: 'snake' });
+
+        // Four pillars, each holding something Jonathan loves. Gives back a group standing on top of it
+        const pillar = (x, z) => {
+            const p = group(vault, x, 0, z);
+            cyl(p, .85, .95, .25, '#736d7c', 0, .12, 0, 8); cyl(p, .6, .68, 1.1, '#625d6b', 0, .7, 0, 8); cyl(p, .95, .7, .22, '#7d7688', 0, 1.3, 0, 8);
+            const glow = new THREE.PointLight('#ffe6b0', 5, 4, 1); glow.position.set(0, 3.2, 1); p.add(glow);
+            clickArea(p, 1.9, 2.9, 1.7, 1.45);
+            return p;
+        };
+        const flat = (map) => new THREE.MeshBasicMaterial({ map });
+
+        // Splatoon 2: a red game case with ink all over it
+        const gamePillar = pillar(-4.4, -2.7);
+        {
+            const box3d = group(gamePillar, 0, 1.42, .1); box3d.rotation.x = -.4;
+            box(box3d, 1.05, 1.5, .16, '#d3131b', 0, .75, 0);
+            add(box3d, new THREE.PlaneGeometry(.93, 1.38), flat(picture(40, 60, (g) => {
+                g.fillStyle = '#20222c'; g.fillRect(0, 0, 40, 60);
+                const splat = (c, x, y, r) => {
+                    g.fillStyle = c;
+                    for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (a * a + b * b <= r * r) g.fillRect(x + a, y + b, 1, 1);
+                    [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1.4], [1.4, 0], [0, 1.4], [-1.4, 0]].forEach(([a, b]) => g.fillRect(Math.round(x + a * r), Math.round(y + b * r), 3, 3));
+                };
+                splat('#f02d7d', 9, 13, 8); splat('#19d719', 31, 22, 8); splat('#f02d7d', 30, 50, 6); splat('#19d719', 8, 46, 7); splat('#f02d7d', 20, 34, 5);
+                g.fillStyle = '#ffffff';   // a big 2
+                [[14, 20, 12, 3], [23, 23, 3, 7], [14, 30, 12, 3], [14, 33, 3, 7], [14, 40, 12, 3]].forEach((r) => g.fillRect(...r));
+            })), 0, .75, .085);
+        }
+        hotspot(gamePillar, 'Look-at', 'Splatoon 2', useText('splatoon'), { menu: 'splatoon' });
+
+        // Dad's catcher's mitt, with the ball still in it
+        const mittPillar = pillar(4.4, -2.7);
+        {
+            const mitt = group(mittPillar, 0, 2.1, .1); mitt.rotation.x = -.45; mitt.scale.setScalar(1.15);
+            cyl(mitt, .6, .6, .2, '#6e3d1c', 0, 0, -.05, 12).rotation.x = Math.PI / 2;
+            add(mitt, new THREE.TorusGeometry(.53, .17, 6, 14), '#9a5a2b', 0, 0, .05);
+            const thumb = box(mitt, .24, .56, .24, '#9a5a2b', -.62, .16, .04); thumb.rotation.z = .35;
+            for (let i = 0; i < 4; i++) box(mitt, .05, .24, .06, '#e2c08c', -.33 + i * .2, .52, .22);       // laces
+            box(mitt, .5, .2, .22, '#7d4922', .05, -.62, 0); box(mitt, .4, .05, .06, '#e2c08c', -.42, .47, .2).rotation.z = .7;
+            add(mitt, new THREE.IcosahedronGeometry(.23, 1), '#f4f0e6', .06, -.06, .2);
+            [-1, 1].forEach((n) => { box(mitt, .03, .24, .03, '#c8261c', .06 + n * .1, -.06, .4).rotation.z = n * .3; });
+        }
+        hotspot(mittPillar, 'Look-at', "Dad's catcher's mitt", useText('mitt'), { menu: 'mitt' });
+
+        // Picture frame. Shows GIRLFRIEND_PHOTO from content.js, or a heart until there is one
+        const framePillar = pillar(-4.9, 2.6);
+        {
+            const frame = group(framePillar, 0, 1.42, .1); frame.rotation.x = -.4;
+            box(frame, 1.3, 1.5, .12, GOLD, 0, .75, 0); box(frame, 1.12, 1.32, .13, '#7d5a12', 0, .75, .005);
+            const heart = picture(26, 32, (g) => {
+                g.fillStyle = '#f6dfe3'; g.fillRect(0, 0, 26, 32);
+                ['.xx...xx.', 'xxxx.xxxx', 'xxxxxxxxx', 'xxxxxxxxx', '.xxxxxxx.', '..xxxxx..', '...xxx...', '....x....'].forEach((row, y) => [...row].forEach((c, x) => { if (c === 'x') { g.fillStyle = y < 2 && x < 3 ? '#ff8fa3' : '#d92f4b'; g.fillRect(4 + x * 2, 8 + y * 2, 2, 2); } }));
+            });
+            let photo = heart;
+            if (GIRLFRIEND_PHOTO) { photo = new THREE.TextureLoader().load(GIRLFRIEND_PHOTO); photo.colorSpace = THREE.SRGBColorSpace; }
+            add(frame, new THREE.PlaneGeometry(1.04, 1.24), flat(photo), 0, .75, .075);
+        }
+        hotspot(framePillar, 'Look-at', 'Picture frame', useText('girlfriend'), { menu: 'girlfriend' });
+
+        // Coconut Mamitas: a white ice cream bar on a stick
+        const icePillar = pillar(4.9, 2.6);
+        {
+            const bar = group(icePillar, 0, 1.42, .1); bar.rotation.x = -.4; bar.scale.setScalar(1.1);
+            cyl(bar, .3, .36, .14, '#8b8f97', 0, .07, 0, 10);                                          // little silver holder
+            box(bar, .15, .5, .07, '#d9ad6c', 0, .32, 0);                                              // the stick
+            box(bar, .72, .85, .28, '#fbfaf4', 0, .95, 0);
+            cyl(bar, .36, .36, .28, '#fbfaf4', 0, 1.37, 0, 14).rotation.x = Math.PI / 2;               // rounded top
+            [-.18, .18].forEach((x) => box(bar, .1, .75, .03, '#e6e3d6', x, .98, .145));               // the two grooves
+            [[-.02, 1.52], [.26, 1.2], [-.28, .72], [.03, .8], [.0, 1.18], [-.29, 1.3], [.29, .68]].forEach(([x, y], n) => box(bar, .07, .03, .03, '#cfc8b2', x, y, .15).rotation.z = n);   // coconut bits
+        }
+        hotspot(icePillar, 'Look-at', 'Coconut Mamitas', useText('mamitas'), { menu: 'mamitas' });
+
+        // Ladder back up
+        const ladder = group(vault, 0, 0, -5.25);
+        [-.45, .45].forEach((x) => box(ladder, .13, 4.4, .13, '#8a6234', x, 2.2, 0)); for (let i = 0; i < 8; i++) box(ladder, .9, .11, .1, '#a17640', 0, .35 + i * .55, 0);
+        clickArea(ladder, 1.3, 4.4, .5, 2.2);
+        hotspot(ladder, 'Climb', 'Ladder', leaveVault, { menu: 'ladder' });
+    }
+    let room = inside;   // where the visitor is now
+
+    /* ============================================================
        CHATHEADS AND MINIMAP (photographed once, at the start)
        ============================================================ */
     animations.forEach((fn) => fn(0));
@@ -792,7 +1003,7 @@ function buildWorld() {
         mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
         if (!isInside) return;
         ray.setFromCamera(mouse, camera);
-        const hit = ray.intersectObjects(inside.children, true)[0];
+        const hit = ray.intersectObjects(room.children, true)[0];
         setHover((hit && hit.object.userData.spot) || null);
     }
     function setHover(spot) {
@@ -874,8 +1085,8 @@ function buildWorld() {
         const now = performance.now() / 1000;
         if (renderer && !calm) animations.forEach((fn) => fn(now));
         placeCamera();
-        if (renderer) renderer.render(inside, camera);
-        else { camera.updateMatrixWorld(); inside.updateMatrixWorld(); }   // drawing normally does this; clicking needs it
+        if (renderer) renderer.render(room, camera);
+        else { camera.updateMatrixWorld(); room.updateMatrixWorld(); }   // drawing normally does this; clicking needs it
         updateShout(now);
     }
     frame();
@@ -885,6 +1096,7 @@ function buildWorld() {
             shout = { npc: npcs.Jonathan, until: performance.now() / 1000 + SHOUT_FOR };
             $('shout').textContent = text;
         },
+        goToRoom(name) { room = name === 'vault' ? vault : inside; panX = 0; setHover(null); shout = null; $('shout').textContent = ''; },
         goInside() { isInside = true; },
         goOutside() { isInside = false; setHover(null); shout = null; $('shout').textContent = ''; },
     };

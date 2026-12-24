@@ -19,13 +19,11 @@ const MENUS = {
             "Wiggle-nub": ["You wiggle the red nub. The cursor drifts off to the left, forever.", "You wiggle the red nub. You will never need a mouse again."],
         },
     },
-    // "Inspect" (the code and current game) is added by tavern.js
+    // "Type-on" (the command line and current game) is added by tavern.js
     pc: {
         use: "You open up Steam and see a huge backlog of unplayed games...",
-        examine: "The lights make it run faster. Probably.",
-        extra: {
-            "Type-on": ["You type 'hello world'. It works first try. Suspicious.", "You add a semicolon. 47 errors disappear.", "You close one tab. Only 86 left."],
-        },
+        examine: "The lights make it run faster. Probably. The cursor is blinking, waiting for someone to type.",
+        extra: {},
     },
     jukebox: {
         examine: "It glows, it spins, it makes no sound at all.",
@@ -93,7 +91,52 @@ const MENUS = {
         use: "Jonathan's favorite duet, Devil's Waltz.",
         examine: "Covered in pencil marks. Most of them say 'COUNT!'",
         extra: {
-            "Turn-page": "You turn the page. It's 32 bars of rest.",
+            // The clue for the secret vault. The answer goes into the PC
+            "Turn-page": "Something is scribbled on the next page: \"Legend says that a simple earthly greeting, written in the snake's tongue, unlocks the treasure.\"",
         },
+    },
+    // ---- Down in the secret vault ----
+    chest: {
+        examine: "Old, heavy, and suspiciously easy to open.",
+        extra: { "Knock-on": "You knock on the lid. Nobody knocks back. Good." },
+    },
+    gold: {
+        use: "You bite a coin to check that it's real. It's chocolate.",
+        examine: "A mountain of gold coins. The foil is peeling on some of them.",
+        extra: {},
+    },
+    nub: {
+        use: "You touch the Sacred Nub. Somewhere far away, a cursor moves.",
+        examine: "The ancient ancestor of every red nub. It hums quietly.",
+        extra: { "Bow-to": "You bow. It feels like the right thing to do." },
+    },
+    snake: {
+        examine: "A very large python. It seems to appreciate good syntax.",
+        extra: { "Pet": "You pet the python. It returns None." },
+    },
+    // The four pillars
+    splatoon: {
+        use: "Splatoon 2. Jonathan's favorite game of all time.",
+        examine: "There's still a little ink on the case.",
+        extra: {},
+    },
+    mitt: {
+        use: "Jonathan's dad's catcher's mitt. A reminder of a great father.",
+        examine: "Worn in, well loved, and still holding the ball.",
+        extra: {},
+    },
+    girlfriend: {
+        use: "Jonathan's girlfriend, Amelia.",
+        examine: "Jonathan's girlfriend, Amelia.",
+        extra: {},
+    },
+    mamitas: {
+        use: "Coconut Mamitas. Jonathan's favorite ice cream.",
+        examine: "Somehow it never melts down here.",
+        extra: {},
+    },
+    ladder: {
+        examine: "It leads back up to the tavern.",
+        extra: {},
     },
 };
