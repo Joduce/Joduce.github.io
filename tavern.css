@@ -1,0 +1,167 @@
+/* FRONT PAGE ONLY: login screen + tavern, Old School style */
+:root {
+    --yellow: #ffff00;
+    --orange: #ff981f;
+    --cyan: #00ffff;
+    --stone: #494034;
+    --stone-light: #756a58;
+    --stone-dark: #28231b;
+    --paper: #cbb98f;
+    /* tavern.js paints speckled textures into these two */
+    --stone-texture: none;
+    --paper-texture: none;
+    --font: 'Jersey 15', 'Trebuchet MS', sans-serif;
+    --title-font: 'Press Start 2P', monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: #000; color: var(--yellow); font: 22px/1.15 var(--font); text-shadow: 1px 1px 0 #000; }
+button { font: inherit; color: inherit; text-shadow: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#game { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; }
+
+/* Carved stone, used by every panel and button */
+.login-box, .tabs a, .socials a, #chatbox, #gallery, .gallery-buttons button, .title-start {
+    background: var(--stone) var(--stone-texture);
+    background-size: 128px;
+    image-rendering: pixelated;
+    border: 2px solid var(--stone-dark);
+    box-shadow: inset 2px 2px 0 var(--stone-light), inset -2px -2px 0 #352e24;
+}
+
+/* ---------- LOGIN SCREEN ---------- */
+#title-screen {
+    position: fixed; inset: 0; width: 100%; height: 100%; padding: 8vh 16px;
+    display: flex; flex-direction: column; align-items: center;
+    background: none; border: 0; text-align: center;
+}
+#title-screen:focus-visible { outline: none; }
+#title-screen:focus-visible .title-start { outline: 2px solid var(--yellow); }
+
+.title-main {
+    max-width: 15ch;
+    font: clamp(1.4rem, 4.4vw, 3.5rem)/1.4 var(--title-font);
+    color: #e2b33c;
+    text-shadow: 0 -2px 0 #fff0a0, 0 3px 0 #8f5c14, 0 6px 0 #4d2f0b, 4px 9px 0 #000;
+}
+
+.login-box {
+    width: min(420px, 100%); margin: auto 0;
+    padding: 26px 24px 28px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.title-name { font-size: 32px; }
+.title-sub { color: #fff; }
+.title-start { margin-top: 16px; padding: 12px 26px; color: #fff; }
+#title-screen:hover .title-start { color: var(--yellow); }
+body:not(.at-title) #title-screen { visibility: hidden; }
+
+/* ---------- TAVERN ---------- */
+#tavern { position: fixed; inset: 0; pointer-events: none; visibility: hidden; }
+body.in-tavern #tavern { visibility: visible; }
+#tavern :is(a, button, #chatbox) { pointer-events: auto; }
+
+.tabs { position: absolute; left: 12px; top: 12px; display: flex; gap: 4px; }
+.tabs a {
+    display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 12px;
+    font-size: 26px; color: var(--orange); text-decoration: none;
+}
+.tabs svg { width: 28px; height: 28px; shape-rendering: crispEdges; }
+.tabs a:hover, .tabs a:focus-visible { color: #fff; background-color: #7a2018; background-blend-mode: overlay; }
+
+#minimap {
+    position: absolute; right: 16px; top: 12px; width: 150px; height: 150px;
+    border-radius: 50%; border: 5px solid var(--stone); background: #000;
+    box-shadow: 0 0 0 2px var(--stone-dark), inset 0 0 0 2px var(--stone-dark);
+    image-rendering: pixelated;
+}
+.socials { position: absolute; right: 16px; top: 174px; width: 150px; display: grid; gap: 4px; }
+.socials a { padding: 8px; color: var(--orange); text-decoration: none; text-align: center; }
+.socials a:hover { color: #fff; }
+
+/* "Talk-to Innkeeper" in the corner */
+#hover-text { position: absolute; left: 16px; top: 76px; color: #fff; font-size: 24px; }
+#hover-text b { font-weight: 400; color: var(--cyan); }
+#hover-text b.npc { color: var(--yellow); }
+
+#shout { position: absolute; left: 0; top: 0; white-space: nowrap; }
+
+/* Chatbox */
+#chatbox {
+    position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+    width: min(720px, calc(100% - 16px)); height: 176px; padding: 8px;
+    color: #000; text-shadow: none; text-align: center;
+}
+#speech, #options {
+    position: relative; height: 100%; padding: 10px 14px;
+    background: var(--paper) var(--paper-texture); background-size: 128px;
+    border: 2px solid #6d5f42;
+}
+#speech { display: flex; align-items: center; gap: 12px; padding-bottom: 38px; }
+#speech.from-player { flex-direction: row-reverse; }
+#chathead { width: 104px; height: 104px; flex: none; image-rendering: pixelated; }
+#chathead:not([src^="data"]) { display: none; }
+.speech-text { flex: 1; }
+.speech-text p { margin: 0; }
+#speaker { color: #800000; margin-bottom: 6px !important; }
+#speaker:empty { display: none; }
+
+/* The continue button covers the whole page, so you can click anywhere on it */
+#next {
+    position: absolute; inset: 0; width: 100%; padding: 0 0 10px;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: none; border: 0; color: #0000d8;
+}
+#next:hover { color: #fff; }
+#next:focus-visible { outline: none; }
+
+#options p { margin: 0 0 6px; color: #800000; }
+#choices button { display: block; margin: 0 auto; padding: 5px 16px; background: none; border: 0; }
+#choices button:hover, #choices button:focus-visible { color: #fff; outline: none; text-shadow: 1px 1px 0 #000; }
+
+/* Red X where you click something, yellow X where you don't */
+.click-x { position: fixed; width: 18px; height: 18px; margin: -9px; pointer-events: none; color: var(--yellow); animation: shrink .5s steps(4) forwards; }
+.click-x.hit { color: #ff2010; }
+.click-x::before, .click-x::after { content: ''; position: absolute; left: 7px; top: -1px; width: 4px; height: 20px; background: currentColor; transform: rotate(45deg); }
+.click-x::after { transform: rotate(-45deg); }
+@keyframes shrink { to { transform: scale(.2); } }
+
+/* ---------- PHOTOS ---------- */
+#gallery { max-width: min(760px, calc(100vw - 24px)); padding: 16px; color: var(--orange); text-align: center; }
+#gallery::backdrop { background: rgba(0, 0, 0, .7); }
+#photo { display: block; max-width: 100%; max-height: 62vh; margin: 0 auto; border: 2px solid var(--stone-dark); image-rendering: auto; }
+#caption { margin: 12px 0; font-size: 24px; }
+.gallery-buttons { display: flex; justify-content: center; gap: 8px; }
+.gallery-buttons button { padding: 9px 22px; }
+.gallery-buttons button:hover { color: #fff; }
+
+/* ---------- LOADING ---------- */
+#loading { position: fixed; inset: 0; background: #000; visibility: hidden; color: #fff; }
+#loading.show { visibility: visible; }
+#loading span { position: absolute; left: 12px; top: 12px; padding: 6px 12px; border: 1px solid #fff; }
+
+.no-js { position: fixed; inset: auto 12px 12px; padding: 16px; background: #000; }
+.no-js a { color: var(--orange); }
+
+/* Tablets and phones: no minimap, links go under the tabs */
+@media (max-width: 1150px), (max-height: 560px) {
+    #minimap { display: none; }
+    .socials { top: 12px; }
+}
+@media (max-width: 760px) {
+    .tabs { left: 8px; right: 8px; top: 8px; }
+    .tabs a { flex: 1; justify-content: center; gap: 6px; padding: 9px 4px; font-size: 22px; }
+    .tabs svg { width: 20px; height: 20px; }
+    .socials { left: 8px; right: 8px; top: 62px; width: auto; grid-template-columns: repeat(3, 1fr); }
+    #hover-text { top: 112px; }
+    #chatbox { height: 200px; }
+    #speech { padding-inline: 8px; gap: 6px; }
+    #chathead { width: 84px; height: 84px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .click-x { display: none; } }

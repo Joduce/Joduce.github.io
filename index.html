@@ -1,84 +1,93 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="stylesheet" href="./style.css">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jonathan Duran Portfolio</title>
-    <!-- Font's I am using! -->
+    <meta name="description" content="Jonathan Duran, Computer Science student at UCF. Step into the tavern to see projects, skills and blog.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <!-- The front page has its own stylesheet. style.css still runs the other pages. -->
+    <link rel="stylesheet" href="./tavern.css">
 </head>
 
-<body>
-    <header>
-    <div class="brand">
-        <img class="pfp" src="./Images/Spider.jpg" alt="Photo of Jonathan Duran">
-        <h1>Jonathan Duran</h1>
-    </div>
+<body class="at-title">
+    <!-- All the 3D gets drawn in here by tavern.js -->
+    <canvas id="game" aria-hidden="true"></canvas>
 
-    <div class="header-right">
-        <nav>
-            <ul>
-                <li><a class="active" href="index.html">Home</a></li>
-                <!-- <li><a href="./skills.html">Skills</a></li> -->
-                <!-- <li><a href="./projects.html">Projects</a></li> -->
-                <!-- <li><a href="./blog.html">Blog</a></li> -->
-            </ul>
-        </nav>
+    <!-- SCREEN 1: login screen -->
+    <button id="title-screen" type="button">
+        <span class="title-main">Welcome to my portfolio</span>
+        <span class="login-box">
+            <span class="title-name">Jonathan Duran</span>
+            <span class="title-sub">Computer Science student at UCF</span>
+            <span class="title-start">Click here to continue</span>
+        </span>
+    </button>
 
-        <div class="socials">
-            <a href="https://github.com/Joduce" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-                <i class="fa-brands fa-github"></i>
-            </a>
-            <a href="https://www.linkedin.com/in/jonathan-duran-a66543309" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-                <i class="fa-brands fa-linkedin"></i>
-            </a>
-            <a href="./Images/RESUME.pdf" target="_blank" aria-label="Resume">
-                <i class="fa-solid fa-file-lines"></i>
-            </a>
-        </div>
-    </div>
-</header>
+    <!-- SCREEN 2: tavern -->
+    <div id="tavern" inert>
+        <h1 class="sr-only">Jonathan Duran's portfolio</h1>
+        <header>
+            <nav class="tabs" aria-label="Main">
+                <a href="./projects.html">
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#3f7fe0" d="M5 0h2v3h5v2h-2v2h1v5H9v-2H3v2H1V7h1V5H0V3h5z"/><path fill="#a8cdff" d="M5 3h2v2h2v1H7v2H5V6H3V5h2z"/></svg>
+                    Projects</a>
+                <a href="./skills.html">
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#c8372d" d="M1 6h3v6H1z"/><path fill="#3fae3f" d="M5 1h3v11H5z"/><path fill="#3f7fe0" d="M9 4h3v8H9z"/></svg>
+                    Skills</a>
+                <a href="./blog.html">
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#7a2a1c" d="M0 2h12v9H0z"/><path fill="#f0e2b6" d="M1 1h4v8H1zM7 1h4v8H7z"/><path fill="#8a7a55" d="M2 3h2v1H2zM2 5h2v1H2zM8 3h2v1H8zM8 5h2v1H8z"/></svg>
+                    Blog</a>
+            </nav>
+            <canvas id="minimap" width="150" height="150" aria-hidden="true"></canvas>
+            <nav class="socials" aria-label="Links">
+                <a href="https://github.com/Joduce" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a href="https://www.linkedin.com/in/jonathan-duran-a66543309" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                <a href="./Images/RESUME.pdf" target="_blank">Resume</a>
+            </nav>
+        </header>
 
-    <main>
+        <div id="hover-text" aria-hidden="true"></div>
+        <div id="shout" aria-hidden="true"></div>
 
-        <!-- First screen: intro + images -->
-        <section class="hero">
-            <div class="about">
-                <div class="about-text">
-                    <h2>Welcome to my portfolio!</h2>
-                    <h3>Who am I?</h3>
-                    <p>Hey, my name is Jonathan, and I'm a Computer Science student at UCF. 
-                        I'm passionate in learning new softwares, languauges, anything you can name. 
-                        All I need is a Thinkpad, headphones, and I'm set.
-                    </p>
-                    <a href="#values">My why? ↓</a>
+        <section id="chatbox" aria-label="Chat">
+            <div id="speech">
+                <img id="chathead" src="" alt="">
+                <div class="speech-text" aria-live="polite">
+                    <p id="speaker"></p>
+                    <p id="line"></p>
                 </div>
-
-                <div class="about-images">
-                    <!-- Swap these for your real image file names in the Images folder -->
-                    <img src="./Images/Abuela.jpg" alt="Little Hispanic Boy saying Wow">
-                    <img src="./Images/KNIGHTHAKCS.jpeg" alt="KNIGHT HACKS IX">
-                    <img src="./Images/ITH.jpeg" alt="In the Height's Pit Orchestra Photo">
-                    <img src="./Images/myPeople.jpeg" alt="Halloween 2026'">
-                </div>
+                <button id="next" type="button">Click here to continue</button>
+            </div>
+            <div id="options" hidden>
+                <p>Select an Option</p>
+                <div id="choices"></div>
             </div>
         </section>
+    </div>
 
-        <!-- Second screen: scroll down to here -->
-        <section class="section2" id="values">
-            <h2>Why I code</h2>
+    <!-- Opens when you click a painting -->
+    <dialog id="gallery" aria-label="Photos">
+        <img id="photo" src="" alt="">
+        <p id="caption"></p>
+        <div class="gallery-buttons">
+            <button id="prev-photo" type="button">Back</button>
+            <button id="next-photo" type="button">Next</button>
+            <button id="close-photo" type="button">Close</button>
+        </div>
+    </dialog>
 
-            <p>I love learning. It's what gets me out of bed every day, and it's why I chose this field. With technology growing at an exponential rate, there's always something new to learn, and millions of problems waiting to be solved, from websites that load too slowly to back ends that can't keep up. I want to be the person who fixes them. Pursuing this career gives me the skills to make a real impact, one problem at a time.</p>
-            
-                
-           
-        </section>
+    <div id="loading" aria-hidden="true"><span>Loading - please wait.</span></div>
 
-    </main>
+    <noscript>
+        <p class="no-js">This tavern needs JavaScript. You can still visit
+            <a href="./projects.html">Projects</a>, <a href="./skills.html">Skills</a> and <a href="./blog.html">Blog</a>.</p>
+    </noscript>
 
+    <script src="./vendor/three.min.js"></script>
+    <script src="./content.js"></script>
+    <script src="./tavern.js"></script>
 </body>
 </html>
