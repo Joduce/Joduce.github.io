@@ -1,3 +1,2 @@
 login-bold.woff2: the bold 12 letters from Old School RuneScape (Jagex Ltd.).
 Glyph data from https://github.com/RuneStar/fonts, which publishes it as CC0.
-gaegu-bold.woff2: Gaegu by JIKJI, SIL Open Font License 1.1, https://fonts.google.com/specimen/Gaegu
