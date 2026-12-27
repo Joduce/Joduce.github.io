@@ -337,6 +337,14 @@ $('sign-in').onclick = () => enterTavern(false);
 $('sign-in').onkeydown = (e) => { if (e.repeat) e.preventDefault(); };   // holding Enter on Log Out shouldn't sign you back in
 $('log-out').onclick = logOut;
 
+// The sticky note on the login screen
+for (const { text, done } of STICKY_NOTE) {
+    const line = el('li', text);
+    if (!text) line.classList.add('blank');
+    if (done) { line.classList.add('done'); line.append(el('span', ' (done)')); line.lastChild.className = 'sr-only'; }
+    document.querySelector('#sticky-note ul').append(line);
+}
+
 try { world = buildWorld(); }
 catch (err) { console.warn('The tavern room could not be built, showing the menu only.', err); }
 // Graphics card gives up later? tavern.css shows a still picture of the room

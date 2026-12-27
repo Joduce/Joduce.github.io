@@ -79,6 +79,15 @@ const SHOUTS = [
 ];
 const SHOUT_FOR = 4;      // seconds it stays up
 
+// THE STICKY NOTE on the login screen: "things i will do".
+// Write between the quotes, about 18 letters each so it fits. An empty line shows as a blank to fill in.
+// Did one? Change false to true and its box gets a check mark.
+const STICKY_NOTE = [
+    { text: "", done: false },
+    { text: "", done: false },
+    { text: "", done: false },
+];
+
 // THE BOOKSHELF. One line per book, for example:
 //     { title: "Book title", author: "Author" },
 const BOOKS = {

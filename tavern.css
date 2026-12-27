@@ -78,6 +78,28 @@ body.in-tavern #title-scene { display: none; }
 .title-start:hover { color: #fff; text-shadow: 1px 1px 0 #000; }
 .title-start:focus-visible { outline-color: #0000d8; outline-offset: -5px; }
 @media (max-height: 500px) { .login-box { padding-top: 0; } .title-start { min-height: 32px; } .title-main { padding-top: .3em; } }
+/* Sticky note: on the corner of the monitor, or on the front of the desk on tall screens.
+   Everything in it is sized from --note, its width */
+@font-face { font-family: 'Handwriting'; src: url('./fonts/gaegu-bold.woff2') format('woff2'); }
+#sticky-note {
+    --note: max(.29 * var(--u), 150px);
+    position: absolute; right: calc(50% + .52 * var(--u)); top: calc(var(--mid) - .53 * var(--u));
+    width: var(--note); height: var(--note); padding: calc(.07 * var(--note)) calc(.07 * var(--note)) 0; transform: rotate(-5deg);
+    color: #1b2440; text-align: left; text-shadow: none; font: calc(.105 * var(--note))/1 'Handwriting', cursive;
+    background: linear-gradient(200deg, #c3c96a, #a3ad58 55%, #b9c56c); box-shadow: 1px 4px 9px rgba(0, 0, 0, .55), inset 0 -.5em .7em -.4em rgba(255, 255, 190, .35);
+}
+#sticky-note h2 { margin: 0 0 .35em; padding-bottom: .15em; font-size: 1.25em; border-bottom: 2px solid; }
+#sticky-note ul { margin: 0; padding: 0; list-style: none; }
+#sticky-note li { position: relative; min-height: 1.75em; padding: .25em 0 0 1.35em; overflow-wrap: anywhere; }
+#sticky-note li::before { content: ''; position: absolute; left: 0; top: .3em; width: .8em; height: .8em; border: 2px solid; border-radius: 2px; transform: rotate(-3deg); }
+#sticky-note .done::after { content: ''; position: absolute; left: .3em; top: -.02em; width: .4em; height: .9em; border: solid #a01c1c; border-width: 0 3px 3px 0; transform: rotate(40deg); }
+#sticky-note .blank { background: linear-gradient(currentColor, currentColor) 1.35em 1.15em / 70% 1px no-repeat; }
+@media (max-aspect-ratio: 1/1) {
+    #sticky-note {
+        --note: min(.58 * var(--u), 100vh - var(--mid) - .76 * var(--u) - 10px, 220px);
+        right: auto; left: calc(50% - var(--note) / 2); top: calc(var(--mid) + .76 * var(--u)); transform: rotate(-3deg);
+    }
+}
 body:not(.at-title):not(.going-in) #title-screen { visibility: hidden; }
 
 /* ---------- TAVERN ---------- */

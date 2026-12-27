@@ -70,7 +70,7 @@
         hero = { hero: true, x: 60, y: 70, hp: 100, max: 100, skin: '#e0a878', armor: '#2b2f3c', trim: '#e8b83a', arm: '#39415c', pants: '#1d212c', pants2: '#262b39', blade: '#5fe6ff', swing: 0, hit: 0, spell: 40 };
         foes = []; zones = []; sparks = []; words = []; chest = null; wave = -1; pause = 8;
     }
-    const say = (text, x, y, color, life = 14) => words.push({ text, x: clamp(x, 24, W - 24), y, color, life, max: life });
+    const say = (text, x, y, color, life = 14) => words.push({ text, x: clamp(x, 24, W - 24), y: Math.max(y, 46), color, life, max: life });
     function burst(x, y, colors, n) { for (let i = 0; i < n; i++) sparks.push({ x, y, vx: (rnd() - .5) * 6, vy: -rnd() * 4, life: 6 + rnd() * 8, color: colors[i % colors.length] }); }
     function nextWave() {
         wave++;
@@ -142,7 +142,7 @@
         if (bossDied) { chest = { x: 128, y: 68, open: 0 }; zones = []; }
         for (const s of sparks) { s.x += s.vx; s.y += s.vy; s.vy += .5; s.life--; }
         sparks = sparks.filter((s) => s.life > 0);
-        for (const w of words) { w.y -= w.max > 20 ? .15 : .9; w.life--; }
+        for (const w of words) { w.y = Math.max(34, w.y - (w.max > 20 ? .15 : .9)); w.life--; }
         words = words.filter((w) => w.life > 0);
     }
 
