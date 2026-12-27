@@ -18,18 +18,18 @@
     <!-- All the 3D gets drawn in here by tavern.js -->
     <canvas id="game" aria-hidden="true"></canvas>
 
-    <!-- SCREEN 1 BACKGROUND: a computer glowing in front of a New York street at night (from my own photo).
-         The scene is a picture (Images/login/); the game on the monitor is drawn by login-game.js -->
+    <!-- SCREEN 1 BACKGROUND: a quiet gray room at night with the computer on.
+         The room is a picture (Images/login/). The view in its window is my own photo of New York -->
     <div id="title-scene" aria-hidden="true">
-        <div class="monitor"><canvas id="login-game" width="240" height="180"></canvas></div>
+        <div class="monitor"></div>
         <div class="room-glow"></div>
     </div>
 
-    <!-- SCREEN 1: login screen. The words sit on the monitor, in the game's chat box.
-         Only the "Click here to continue" button signs you in -->
+    <!-- SCREEN 1: login screen, shown on the monitor. Only the "Click here to continue" button signs you in.
+         The word "portfolio" is carved in the picture Images/login/logo.webp -->
     <div id="title-screen">
         <div class="monitor">
-            <h1 class="title-main">Welcome to my portfolio</h1>
+            <h1 class="title-main"><span class="sr-only">Welcome to my portfolio</span></h1>
             <div class="login-box">
                 <p class="title-name">Jonathan Duran</p>
                 <p class="title-sub">Computer Science @ UCF</p>
@@ -108,7 +108,7 @@
 
     <!-- Shown for a moment after signing in. role="status" makes screen readers say it -->
     <div id="loading" role="status">
-        <div class="stone">
+        <div class="slate">
             <p>Loading - please wait.</p>
             <div class="bar"><div class="bar-fill"></div></div>
         </div>
@@ -122,7 +122,6 @@
     <script src="./vendor/three.min.js"></script>
     <script src="./content.js"></script>
     <script src="./menus.js"></script>
-    <script src="./login-game.js"></script>
     <script src="./tavern.js"></script>
 </body>
 </html>
