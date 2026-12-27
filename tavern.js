@@ -3,6 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LOADING_TIME = calm ? 500 : 1250;   // milliseconds the loading screen stays up
+const ZOOM_TIME = 1100;   // leaning in to the monitor before that; same as the transition in tavern.css
 
 // Repeatable "random" so everything looks the same every visit
 let seed = 7;
@@ -300,6 +301,12 @@ async function enterTavern(skipIntro) {
     entering = true;
     document.body.classList.remove('at-title');
     if (!skipIntro) {
+        if (!calm) {   // lean in to the monitor until its screen fills the window
+            const screen = document.querySelector('#title-scene .monitor').getBoundingClientRect();
+            document.body.style.setProperty('--zoom', 1.2 * Math.max(innerWidth / screen.width, innerHeight / screen.height));
+            document.body.classList.add('going-in');
+            await new Promise((done) => setTimeout(done, ZOOM_TIME));
+        }
         $('loading').classList.add('show');
         await new Promise((done) => setTimeout(done, LOADING_TIME));
     }
@@ -307,6 +314,7 @@ async function enterTavern(skipIntro) {
     $('title-screen').hidden = true;
     $('tavern').inert = false;
     document.body.classList.add('in-tavern');
+    document.body.classList.remove('going-in');
     $('loading').classList.remove('show');
     document.documentElement.classList.remove('skip-login');
     history.replaceState(null, '', '#tavern');   // so Back and refresh return to the tavern
@@ -328,39 +336,6 @@ function logOut() {
 $('sign-in').onclick = () => enterTavern(false);
 $('sign-in').onkeydown = (e) => { if (e.repeat) e.preventDefault(); };   // holding Enter on Log Out shouldn't sign you back in
 $('log-out').onclick = logOut;
-
-/* ============================================================
-   LOGIN SCREEN FIRE (the rest of the picture is in Images/login/)
-   ============================================================ */
-const FLAME_COLORS = [[122, 26, 14], [190, 48, 16], [232, 96, 20], [255, 150, 32], [255, 206, 66], [255, 243, 170]];
-function startFlame(canvas) {
-    const W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d');
-    const pixels = ctx.createImageData(W, H);
-    const heat = new Float32Array(W * (H + 2));   // two extra rows at the bottom are the hot coals
-    function burn() {
-        for (let x = 0; x < W; x++) {
-            const side = Math.abs(x + .5 - W / 2) / (W * .42);   // 0 in the middle, 1 at the edge of the bowl
-            heat[H * W + x] = heat[(H + 1) * W + x] = side < 1 && Math.random() < .62 ? 2 - side * 1.1 : 0;
-        }
-        // Every pixel is the average of the ones under it, a bit colder. That makes it rise and fade
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-            const under = (y + 1) * W + x;
-            const sum = heat[under] + (x ? heat[under - 1] : 0) + (x < W - 1 ? heat[under + 1] : 0) + heat[Math.min(H + 1, y + 2) * W + x];
-            heat[y * W + x] = Math.max(0, sum / 4 - Math.random() * .036);
-        }
-        // Blend between the colors, and let the cool edges fade out
-        for (let i = 0; i < W * H; i++) {
-            const h = Math.min(4.99, heat[i] * 5), low = FLAME_COLORS[Math.floor(h)], high = FLAME_COLORS[Math.floor(h) + 1];
-            for (let k = 0; k < 3; k++) pixels.data[i * 4 + k] = low[k] + (high[k] - low[k]) * (h % 1);
-            pixels.data[i * 4 + 3] = Math.max(0, Math.min(1, h * .9 - .1)) * 255;
-        }
-        ctx.putImageData(pixels, 0, 0);
-    }
-    for (let i = 0; i < 130; i++) burn();
-    if (calm) return;   // reduced motion: keep a still flame
-    setInterval(() => { if (!document.body.classList.contains('in-tavern')) burn(); }, 55);
-}
-document.querySelectorAll('.flame').forEach(startFlame);
 
 try { world = buildWorld(); }
 catch (err) { console.warn('The tavern room could not be built, showing the menu only.', err); }
