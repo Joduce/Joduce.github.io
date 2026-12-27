@@ -330,7 +330,7 @@ $('sign-in').onkeydown = (e) => { if (e.repeat) e.preventDefault(); };   // hold
 $('log-out').onclick = logOut;
 
 /* ============================================================
-   LOGIN SCREEN FIRE (the rest of the picture is the SVG in index.html)
+   LOGIN SCREEN FIRE (the rest of the picture is in Images/login/)
    ============================================================ */
 const FLAME_COLORS = [[122, 26, 14], [190, 48, 16], [232, 96, 20], [255, 150, 32], [255, 206, 66], [255, 243, 170]];
 function startFlame(canvas) {
@@ -346,21 +346,21 @@ function startFlame(canvas) {
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
             const under = (y + 1) * W + x;
             const sum = heat[under] + (x ? heat[under - 1] : 0) + (x < W - 1 ? heat[under + 1] : 0) + heat[Math.min(H + 1, y + 2) * W + x];
-            heat[y * W + x] = Math.max(0, sum / 4 - Math.random() * .05);
+            heat[y * W + x] = Math.max(0, sum / 4 - Math.random() * .036);
         }
+        // Blend between the colors, and let the cool edges fade out
         for (let i = 0; i < W * H; i++) {
-            const c = FLAME_COLORS[Math.min(5, Math.floor(heat[i] * 7) - 1)];
-            pixels.data[i * 4 + 3] = c ? 255 : 0;
-            if (c) pixels.data.set(c, i * 4);
+            const h = Math.min(4.99, heat[i] * 5), low = FLAME_COLORS[Math.floor(h)], high = FLAME_COLORS[Math.floor(h) + 1];
+            for (let k = 0; k < 3; k++) pixels.data[i * 4 + k] = low[k] + (high[k] - low[k]) * (h % 1);
+            pixels.data[i * 4 + 3] = Math.max(0, Math.min(1, h * .9 - .1)) * 255;
         }
         ctx.putImageData(pixels, 0, 0);
     }
-    for (let i = 0; i < 90; i++) burn();
+    for (let i = 0; i < 130; i++) burn();
     if (calm) return;   // reduced motion: keep a still flame
     setInterval(() => { if (!document.body.classList.contains('in-tavern')) burn(); }, 55);
 }
 document.querySelectorAll('.flame').forEach(startFlame);
-$('title-scene').classList.add('burning');
 
 try { world = buildWorld(); }
 catch (err) { console.warn('The tavern room could not be built, showing the menu only.', err); }

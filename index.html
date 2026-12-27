@@ -7,7 +7,7 @@
     <meta name="description" content="Jonathan Duran, Computer Science student at UCF. Step into the tavern to see projects, skills and blog.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./theme.css">
     <link rel="stylesheet" href="./tavern.css">
     <!-- index.html#tavern skips the login screen. Checked up here so it never flashes by -->
@@ -18,72 +18,19 @@
     <!-- All the 3D gets drawn in here by tavern.js -->
     <canvas id="game" aria-hidden="true"></canvas>
 
-    <!-- SCREEN 1 BACKGROUND: a plain castle wall lit by two fires.
-         It's an SVG, so it shows up even without WebGL or JavaScript. The picture is 1600 wide x 900 tall. -->
+    <!-- SCREEN 1 BACKGROUND: an old stone hall with a glowing doorway and a fire on each side.
+         The pictures are in Images/login/ and get placed by tavern.css -->
     <div id="title-scene" aria-hidden="true">
-        <svg class="wall" viewBox="0 0 1600 900">
-            <defs>
-                <!-- One tile of castle wall, repeated -->
-                <pattern id="wall" width="260" height="168" patternUnits="userSpaceOnUse">
-                    <path fill="#37342e" d="M0 0h260v168H0z"/>
-                    <path fill="#67645a" d="M2 2h92v52H2zM98 2h70v52H98zM172 2h86v52h-86z"/>
-                    <path fill="#5c594f" d="M0 58h44v52H0zM48 58h96v52H48zM148 58h64v52h-64zM216 58h44v52h-44z"/>
-                    <path fill="#625e53" d="M2 114h64v52H2zM70 114h88v52H70zM162 114h96v52h-96z"/>
-                    <path fill="#716d61" d="M98 2h70v52l-40-20zM48 58h96l-50 24zM162 114h96l-20 30-50-12z"/>
-                    <path fill="#545148" d="M2 54V20l40 22 52 12zM216 110V80l44 30zM148 110l40-20 24 20zM70 166l20-30 68 30z"/>
-                    <path fill="#817c6e" d="M2 2h92v4H2zM98 2h70v4H98zM172 2h86v4h-86zM0 58h44v4H0zM48 58h96v4H48zM148 58h64v4h-64zM216 58h44v4h-44zM2 114h64v4H2zM70 114h88v4H70zM162 114h96v4h-96z"/>
-                </pattern>
-                <pattern id="grit" width="256" height="256" patternUnits="userSpaceOnUse"><image href="./Images/ui/stone.png" width="256" height="256"/></pattern>
-                <linearGradient id="shade" x2="0" y2="1"><stop offset="0" stop-color="#12161c" stop-opacity=".62"/><stop offset=".5" stop-color="#12161c" stop-opacity=".15"/><stop offset="1" stop-color="#12161c" stop-opacity=".35"/></linearGradient>
-            </defs>
-            <!-- Wall: stones, then texture, then shade -->
-            <path fill="url(#wall)" d="M-1400 -40H3000V786H-1400z"/>
-            <path fill="url(#grit)" opacity=".38" d="M-1400 -40H3000V786H-1400z"/>
-            <path fill="url(#shade)" d="M-1400 -40H3000V786H-1400z"/>
-            <!-- Floor -->
-            <path fill="#474339" d="M-1400 786H3000V1000H-1400z"/>
-            <path fill="#59554a" d="M-1400 786H40L-60 838H-1400zM48 786H290L230 838H-52zM298 786H520L486 838H238zM528 786H760L752 838H494zM768 786H1000L1018 838H760zM1008 786H1240L1290 838H1026zM1248 786H1500L1580 838H1298zM1508 786H3000V838H1590z"/>
-            <path fill="#524e44" d="M-1400 844H60L-70 910H-1400zM70 844H350L290 910H-60zM358 844H640L616 910H300zM648 844H930L944 910H624zM938 844H1210L1260 910H952zM1218 844H1510L1600 910H1270zM1520 844H3000V910H1612z"/>
-            <path fill="#635e52" d="M298 786H520L400 806zM768 786H1000L900 812zM1248 786H1500L1330 804zM648 844H930L720 866zM70 844H350L160 862zM1218 844H1510L1420 864z"/>
-            <path fill="#2b2822" d="M-1400 776H3000v10H-1400z"/>
-        </svg>
-
-        <!-- The two fires. The second one reuses the drawing of the first -->
-        <div class="fire fire-left">
-            <svg viewBox="-100 312 200 520">
-                <defs>
-                    <radialGradient id="glow"><stop offset="0" stop-color="#ffa53d" stop-opacity=".66"/><stop offset=".4" stop-color="#e06a1c" stop-opacity=".3"/><stop offset="1" stop-color="#c04a10" stop-opacity="0"/></radialGradient>
-                </defs>
-                <circle class="flicker" cy="440" r="400" fill="url(#glow)"/>
-                <g id="fire-bowl">
-                    <path fill="#23211d" opacity=".5" d="M-90 822h190l30 16-40 14h-170l-40-14z"/>
-                    <path fill="#5f5b51" d="M-62 770H62l14 62H-76z"/><path fill="#7d786a" d="M-62 770h50l-8 62h-56z"/><path fill="#48453d" d="M34 770h28l14 62H40z"/>
-                    <path fill="#6b665b" d="M-46 690h92l8 80H-54z"/><path fill="#8a8475" d="M-46 690h34l-4 80h-38z"/><path fill="#514d44" d="M22 690h24l8 80H26z"/>
-                    <path fill="#5f5b51" d="M-38 614h76l6 76h-88z"/><path fill="#7d786a" d="M-38 614h28l-2 76h-32z"/><path fill="#48453d" d="M18 614h20l6 76H22z"/>
-                    <path fill="#37342e" d="M-54 767H54v5H-54zM-46 688h92v5h-92z"/>
-                    <path fill="#6b665b" d="M-54 598H54v18H-54z"/><path fill="#948d7c" d="M-54 598H54v5H-54z"/>
-                    <path fill="#2e3033" d="M-84 520H84L56 584 30 600h-60l-26-16z"/>
-                    <path fill="#46494d" d="M-84 520h60l8 80h-14l-26-16z"/><path fill="#5d6166" d="M-84 520h26l12 70-10-6z"/>
-                    <path fill="#1d1e20" d="M40 520h44l-28 64-26 16z"/>
-                    <path fill="#73777c" d="M-92 510H92v12H-92z"/><path fill="#9da1a3" d="M-92 510H92v4H-92z"/>
-                    <path fill="#c79a2e" d="M-70 540h12v12h-12zM-6 546H6v12H-6zM56 540h12v12H56z"/>
-                    <!-- Still flame, replaced by the moving one in tavern.js -->
-                    <g style="visibility: var(--still-flame)"><path fill="#d8431a" d="M-60 512l-16-60 26 14-14-82 40 46 14-94 36 88 22-50 6 74 26-18-20 82z"/><path fill="#ff8d1f" d="M-48 512l-8-40 22 10-4-52 30 32 10-54 22 60 16-26 0 50 14-4-10 24z"/><path fill="#ffdf5a" d="M-34 512l2-26 16 8 12-40 16 36 16-12 4 34z"/></g>
-                </g>
-            </svg>
-            <canvas class="flame" width="44" height="64"></canvas>
-        </div>
-        <div class="fire fire-right">
-            <svg viewBox="-100 312 200 520"><circle class="flicker" cy="440" r="400" fill="url(#glow)"/><use href="#fire-bowl"/></svg>
-            <canvas class="flame" width="44" height="64"></canvas>
-        </div>
+        <div class="fire fire-left"><canvas class="flame" width="60" height="90"></canvas></div>
+        <div class="fire fire-right"><canvas class="flame" width="60" height="90"></canvas></div>
     </div>
 
-    <!-- SCREEN 1: login screen. Only the "Click here to continue" button signs you in -->
+    <!-- SCREEN 1: login screen. Only the "Click here to continue" button signs you in.
+         The word "portfolio" is carved in the picture Images/login/logo.webp -->
     <div id="title-screen">
         <h1 class="title-main">
             <span class="title-small">Welcome to my</span>
-            <span class="title-big">portfolio</span>
+            <span class="title-logo"><span class="sr-only">portfolio</span></span>
         </h1>
         <div class="login-box">
             <p class="title-name">Jonathan Duran</p>
@@ -162,7 +109,7 @@
 
     <!-- Shown for a moment after signing in. role="status" makes screen readers say it -->
     <div id="loading" role="status">
-        <div class="stone">
+        <div class="slate">
             <p>Loading - please wait.</p>
             <div class="bar"><div class="bar-fill"></div></div>
         </div>

@@ -10,7 +10,6 @@
     --stone-texture: url('./Images/ui/stone.png');
     --paper-texture: url('./Images/ui/paper.png');
     --font: 'Jersey 15', 'Trebuchet MS', sans-serif;
-    --title-font: 'Press Start 2P', monospace;
 }
 
 * { box-sizing: border-box; }
@@ -22,7 +21,7 @@ button { font: inherit; color: inherit; text-shadow: inherit; cursor: pointer; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Carved stone, used by every panel and button */
-.stone, .window, .login-box, .tabs a, .socials a, #chatbox, #gallery, .gallery-buttons button, .title-start {
+.stone, .window, .tabs a, .socials a, #chatbox, #gallery, .gallery-buttons button {
     background: var(--stone) var(--stone-texture);
     background-size: 128px;
     image-rendering: pixelated;
